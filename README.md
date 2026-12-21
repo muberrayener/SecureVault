@@ -54,13 +54,21 @@ Giriş ve bulut yedekleme için bir kez yapılır. Yapılmazsa uygulama Firebase
 
 ```
 lib/
-  main.dart              Uygulama girişi
-  config/
-    env.dart             .env değerleri (Firebase ayarları)
-  data/
-    app_database.dart    Drift veritabanı ve vault_items tablosu
-  ui/
-    privacy_cover.dart   Arka plandayken içeriği gizleyen örtü
+  main.dart              Uygulama girişi (Firebase, açılış temizliği)
+  app.dart               MaterialApp ve kasa durumuna göre ekran seçimi
+  bootstrap.dart         Veritabanı yoksa güvenli depolamayı temizler
+  config/env.dart        .env değerleri (Firebase ayarları)
+  core/                  Şifreleme, parola üretici, pano
+  domain/vault_item.dart Kayıt türleri, JSON ve doğrulama kuralları
+  data/                  Drift veritabanı, güvenli depolama, Kasa Anahtarı, kayıt deposu
+  features/
+    vault/               Kasa durumu (Riverpod), provider'lar, otomatik kilit
+    setup/               Kurulum ekranı
+    unlock/              Kilit ekranı
+    home/                Ana ekran ve sekmeler
+    passwords/           Parola listesi, ayrıntı, form, parola üretici
+  ui/                    Ortak arayüz parçaları
+test/                    Birim ve widget testleri
 android/                 Android projesi
 ios/                     iOS projesi
 docs/                    SRS, veri modeli, ADR'ler

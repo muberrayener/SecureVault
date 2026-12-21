@@ -7,6 +7,7 @@ import 'package:drift_flutter/drift_flutter.dart';
 part 'app_database.g.dart';
 
 /// Kasa kayıtları. Ayrıntılar: docs/veri_modeli.md, Bölüm 5.
+@DataClassName('VaultItemRow')
 class VaultItems extends Table {
   /// UUID v4
   TextColumn get id => text()();
@@ -31,7 +32,10 @@ class VaultItems extends Table {
 @DriftDatabase(tables: [VaultItems])
 class AppDatabase extends _$AppDatabase {
   AppDatabase([QueryExecutor? executor])
-      : super(executor ?? driftDatabase(name: 'securevault'));
+      : super(executor ?? driftDatabase(name: name));
+
+  /// Dosya adı: belgeler klasöründe `securevault.sqlite`.
+  static const name = 'securevault';
 
   @override
   int get schemaVersion => 1;

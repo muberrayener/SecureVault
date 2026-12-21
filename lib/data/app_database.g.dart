@@ -4,7 +4,7 @@ part of 'app_database.dart';
 
 // ignore_for_file: type=lint
 class $VaultItemsTable extends VaultItems
-    with TableInfo<$VaultItemsTable, VaultItem> {
+    with TableInfo<$VaultItemsTable, VaultItemRow> {
   @override
   final GeneratedDatabase attachedDatabase;
   final String? _alias;
@@ -76,7 +76,7 @@ class $VaultItemsTable extends VaultItems
   static const String $name = 'vault_items';
   @override
   VerificationContext validateIntegrity(
-    Insertable<VaultItem> instance, {
+    Insertable<VaultItemRow> instance, {
     bool isInserting = false,
   }) {
     final context = VerificationContext();
@@ -127,9 +127,9 @@ class $VaultItemsTable extends VaultItems
   @override
   Set<GeneratedColumn> get $primaryKey => {id};
   @override
-  VaultItem map(Map<String, dynamic> data, {String? tablePrefix}) {
+  VaultItemRow map(Map<String, dynamic> data, {String? tablePrefix}) {
     final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
-    return VaultItem(
+    return VaultItemRow(
       id: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}id'],
@@ -159,7 +159,7 @@ class $VaultItemsTable extends VaultItems
   }
 }
 
-class VaultItem extends DataClass implements Insertable<VaultItem> {
+class VaultItemRow extends DataClass implements Insertable<VaultItemRow> {
   /// UUID v4
   final String id;
 
@@ -174,7 +174,7 @@ class VaultItem extends DataClass implements Insertable<VaultItem> {
 
   /// UTC, Unix milisaniye
   final int updatedAt;
-  const VaultItem({
+  const VaultItemRow({
     required this.id,
     required this.type,
     required this.encryptedContent,
@@ -202,12 +202,12 @@ class VaultItem extends DataClass implements Insertable<VaultItem> {
     );
   }
 
-  factory VaultItem.fromJson(
+  factory VaultItemRow.fromJson(
     Map<String, dynamic> json, {
     ValueSerializer? serializer,
   }) {
     serializer ??= driftRuntimeOptions.defaultSerializer;
-    return VaultItem(
+    return VaultItemRow(
       id: serializer.fromJson<String>(json['id']),
       type: serializer.fromJson<String>(json['type']),
       encryptedContent: serializer.fromJson<String>(json['encryptedContent']),
@@ -227,21 +227,21 @@ class VaultItem extends DataClass implements Insertable<VaultItem> {
     };
   }
 
-  VaultItem copyWith({
+  VaultItemRow copyWith({
     String? id,
     String? type,
     String? encryptedContent,
     int? createdAt,
     int? updatedAt,
-  }) => VaultItem(
+  }) => VaultItemRow(
     id: id ?? this.id,
     type: type ?? this.type,
     encryptedContent: encryptedContent ?? this.encryptedContent,
     createdAt: createdAt ?? this.createdAt,
     updatedAt: updatedAt ?? this.updatedAt,
   );
-  VaultItem copyWithCompanion(VaultItemsCompanion data) {
-    return VaultItem(
+  VaultItemRow copyWithCompanion(VaultItemsCompanion data) {
+    return VaultItemRow(
       id: data.id.present ? data.id.value : this.id,
       type: data.type.present ? data.type.value : this.type,
       encryptedContent: data.encryptedContent.present
@@ -254,7 +254,7 @@ class VaultItem extends DataClass implements Insertable<VaultItem> {
 
   @override
   String toString() {
-    return (StringBuffer('VaultItem(')
+    return (StringBuffer('VaultItemRow(')
           ..write('id: $id, ')
           ..write('type: $type, ')
           ..write('encryptedContent: $encryptedContent, ')
@@ -270,7 +270,7 @@ class VaultItem extends DataClass implements Insertable<VaultItem> {
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
-      (other is VaultItem &&
+      (other is VaultItemRow &&
           other.id == this.id &&
           other.type == this.type &&
           other.encryptedContent == this.encryptedContent &&
@@ -278,7 +278,7 @@ class VaultItem extends DataClass implements Insertable<VaultItem> {
           other.updatedAt == this.updatedAt);
 }
 
-class VaultItemsCompanion extends UpdateCompanion<VaultItem> {
+class VaultItemsCompanion extends UpdateCompanion<VaultItemRow> {
   final Value<String> id;
   final Value<String> type;
   final Value<String> encryptedContent;
@@ -305,7 +305,7 @@ class VaultItemsCompanion extends UpdateCompanion<VaultItem> {
        encryptedContent = Value(encryptedContent),
        createdAt = Value(createdAt),
        updatedAt = Value(updatedAt);
-  static Insertable<VaultItem> custom({
+  static Insertable<VaultItemRow> custom({
     Expression<String>? id,
     Expression<String>? type,
     Expression<String>? encryptedContent,
@@ -509,17 +509,17 @@ class $$VaultItemsTableTableManager
         RootTableManager<
           _$AppDatabase,
           $VaultItemsTable,
-          VaultItem,
+          VaultItemRow,
           $$VaultItemsTableFilterComposer,
           $$VaultItemsTableOrderingComposer,
           $$VaultItemsTableAnnotationComposer,
           $$VaultItemsTableCreateCompanionBuilder,
           $$VaultItemsTableUpdateCompanionBuilder,
           (
-            VaultItem,
-            BaseReferences<_$AppDatabase, $VaultItemsTable, VaultItem>,
+            VaultItemRow,
+            BaseReferences<_$AppDatabase, $VaultItemsTable, VaultItemRow>,
           ),
-          VaultItem,
+          VaultItemRow,
           PrefetchHooks Function()
         > {
   $$VaultItemsTableTableManager(_$AppDatabase db, $VaultItemsTable table)
@@ -568,8 +568,8 @@ class $$VaultItemsTableTableManager
           withReferenceMapper: (p0) => p0
               .map(
                 (e) => (
-                  e.readTable<$VaultItemsTable, VaultItem>(table),
-                  BaseReferences<_$AppDatabase, $VaultItemsTable, VaultItem>(
+                  e.readTable<$VaultItemsTable, VaultItemRow>(table),
+                  BaseReferences<_$AppDatabase, $VaultItemsTable, VaultItemRow>(
                     db,
                     table,
                     e,
@@ -586,14 +586,17 @@ typedef $$VaultItemsTableProcessedTableManager =
     ProcessedTableManager<
       _$AppDatabase,
       $VaultItemsTable,
-      VaultItem,
+      VaultItemRow,
       $$VaultItemsTableFilterComposer,
       $$VaultItemsTableOrderingComposer,
       $$VaultItemsTableAnnotationComposer,
       $$VaultItemsTableCreateCompanionBuilder,
       $$VaultItemsTableUpdateCompanionBuilder,
-      (VaultItem, BaseReferences<_$AppDatabase, $VaultItemsTable, VaultItem>),
-      VaultItem,
+      (
+        VaultItemRow,
+        BaseReferences<_$AppDatabase, $VaultItemsTable, VaultItemRow>,
+      ),
+      VaultItemRow,
       PrefetchHooks Function()
     >;
 
