@@ -11,52 +11,64 @@ Parola yöneticisi ve authenticator (TOTP) mobil uygulaması. Veriler cihazda ş
 ## Gereksinimler
 
 - Flutter 3.47+ (Dart 3.13+)
-- Android SDK, en düşük hedef Android 8.0 (API 26)
+- **Android:** Android SDK; en düşük hedef Android 8.0 (API 26)
+- **iOS:** macOS ve Xcode; en düşük hedef iOS 15.0. iOS derlemesi Windows'ta yapılamaz.
 
 ## Kurulum
 
 ```bash
 flutter pub get
 dart run build_runner build   # Drift kodunu üretir (lib/data/app_database.g.dart)
-flutter run
+cp .env.example .env          # Windows: copy .env.example .env
+flutter run --dart-define-from-file=.env
 ```
+
+VS Code'da F5, `.vscode/launch.json` üzerinden `.env` dosyasını otomatik kullanır. `.env` dosyası yoksa çalıştırma hata verir; değerler boş olsa bile dosya bulunmalıdır.
 
 Veritabanı tablosu değiştiğinde `dart run build_runner build` yeniden çalıştırılmalıdır.
 
+### iOS'ta çalıştırma (macOS)
+
+```bash
+open -a Simulator
+flutter run --dart-define-from-file=.env
+```
+
+- iOS bağımlılıkları Swift Package Manager ile yönetilir; CocoaPods gerekmez.
+- Gerçek bir iPhone'a kurmak için Xcode'da `ios/Runner.xcworkspace` açılıp **Signing & Capabilities** bölümünden bir geliştirici hesabı (Team) seçilmelidir. Simülatör için gerekmez.
+- Simülatörde kamera olmadığı için QR tarama yalnızca gerçek cihazda test edilebilir.
+
 ## Firebase Kurulumu
 
-Giriş ve bulut yedekleme için bir kez yapılır:
+Giriş ve bulut yedekleme için bir kez yapılır. Yapılmazsa uygulama Firebase olmadan çalışır.
 
 1. [Firebase konsolunda](https://console.firebase.google.com) yeni bir proje oluşturun.
-2. **Authentication → Sign-in method** bölümünden **E-posta/Parola**'yı açın.
-3. **Firestore Database** oluşturun ve **Rules** sekmesine [veri_modeli.md, Bölüm 7.4](docs/veri_modeli.md#74-güvenlik-kuralı)'teki kuralı yapıştırın.
-4. FlutterFire CLI'yi kurup projeyi bağlayın:
-
-   ```bash
-   dart pub global activate flutterfire_cli
-   flutterfire configure --platforms=android
-   ```
-
-   Bu komut `lib/firebase_options.dart` dosyasını oluşturur.
-
-5. `lib/main.dart` içinde `runApp`'ten önce Firebase'i başlatın:
-
-   ```dart
-   WidgetsFlutterBinding.ensureInitialized();
-   await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
-   ```
+2. Projeye paket kimliği `com.securevault.securevault` olan iki uygulama ekleyin:
+   - **Android** → `google-services.json` dosyasını indirin.
+   - **iOS** → `GoogleService-Info.plist` dosyasını indirin.
+3. **Authentication → Sign-in method** bölümünden **E-posta/Parola**'yı açın.
+4. **Firestore Database** oluşturun ve **Rules** sekmesine [veri_modeli.md, Bölüm 7.4](docs/veri_modeli.md#74-güvenlik-kuralı)'teki kuralı yapıştırın.
+5. İndirilen iki dosyadaki değerleri `.env` dosyasına yazın. Hangi değerin nereden alınacağı `.env.example` içinde açıklanmıştır. Bu iki dosyanın projeye eklenmesine gerek yoktur.
 
 ## Proje Yapısı
 
 ```
 lib/
   main.dart              Uygulama girişi
+  config/
+    env.dart             .env değerleri (Firebase ayarları)
   data/
     app_database.dart    Drift veritabanı ve vault_items tablosu
+  ui/
+    privacy_cover.dart   Arka plandayken içeriği gizleyen örtü
+android/                 Android projesi
+ios/                     iOS projesi
 docs/                    SRS, veri modeli, ADR'ler
 ```
 
 ## Notlar
 
 - `android/gradle.properties` içinde `kotlin.incremental=false` ayarlıdır. Proje ve Flutter paket önbelleği farklı sürücülerdeyse (ör. D: ve C:) Kotlin artımlı derlemesi hata verdiği için kapatıldı.
-- Uygulama ekran görüntüsü alınmasını engeller (`FLAG_SECURE`) ve Android'in otomatik yedeğini kapatır (`allowBackup="false"`).
+- Android'de uygulama ekran görüntüsü alınmasını engeller (`FLAG_SECURE`) ve Android'in otomatik yedeğini kapatır (`allowBackup="false"`).
+- iOS ekran görüntüsünün engellenmesine izin vermez. Uygulama ön planda değilken içerik `PrivacyCover` ile gizlenir; böylece son uygulamalar ekranında görünmez.
+- iOS'ta Keychain kayıtları uygulama silindikten sonra da kalır. Yeniden kurulumda bunların nasıl temizleneceği [veri_modeli.md, Bölüm 4](docs/veri_modeli.md#4-güvenli-depolama-flutter_secure_storage)'te açıklanmıştır.

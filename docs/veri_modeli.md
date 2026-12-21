@@ -11,7 +11,7 @@
 | Yer | Ne tutulur | Şifreli mi |
 |---|---|---|
 | SQLite / Drift (`vault_items`) | Kasa kayıtları | İçerik şifreli; tür ve tarihler açık |
-| flutter_secure_storage | Şifreli Kasa Anahtarı, salt, KDF parametreleri, ayarlar | Android Keystore ile korunur |
+| flutter_secure_storage | Şifreli Kasa Anahtarı, salt, KDF parametreleri, ayarlar | Android Keystore / iOS Keychain ile korunur |
 | Bellek (RAM) | Kasa açıkken Kasa Anahtarı ve çözülmüş kayıtlar | Açık; kilitlenince silinir |
 | Firestore (`backups/{uid}`) | Kasanın şifreli yedeği | Evet |
 | Firebase Authentication | E-posta adresi ve hesap parolası (Firebase tarafından yönetilir) | Firebase yönetir |
@@ -69,6 +69,10 @@ Parametreler gerçek cihazda ölçülüp kasa açılışı 2 saniyeyi geçmeyece
 | `settings.lastBackupAt` | ISO 8601 | Son başarılı yedeğin zamanı |
 
 `vault.encryptedKey` yoksa uygulama "kurulum yapılmamış" kabul edilir ve kurulum ekranını açar.
+
+**iOS:**
+- Kayıtlar `KeychainAccessibility.first_unlock_this_device` ile yazılır; iCloud Anahtar Zinciri'ne ve başka cihazlara taşınmaz.
+- iOS, Keychain kayıtlarını uygulama silindiğinde silmez. Bu yüzden uygulama açılışında yerel veritabanı dosyası yoksa (ilk kurulum veya yeniden kurulum), secure storage'daki tüm kayıtlar silinir. Kural iki platformda da uygulanır; Android'de etkisi yoktur.
 
 ---
 
@@ -299,7 +303,7 @@ Herhangi bir adım başarısız olursa cihazdaki mevcut kasa değişmeden kalır
 | Firebase'den çıkış | Kalır | Kalır | Kalır |
 | Hesap silme | Kalır | Silinir | Silinir |
 | Kasayı sıfırlama | Tüm kayıtlar ve secure storage silinir | Kalır | Değişmez |
-| Uygulamayı kaldırma | Silinir (Android uygulama verisini siler) | Kalır | Kalır |
+| Uygulamayı kaldırma | Silinir. iOS'ta Keychain kayıtları kalır, ama yeniden kurulumda ilk açılışta silinir (bkz. Bölüm 4) | Kalır | Kalır |
 
 Hesap silinirken önce `backups/{uid}` belgesi, sonra Firebase hesabı silinir.
 

@@ -12,6 +12,9 @@
 .swiftpm/
 migrate_working_dir/
 
+# Ortam değişkenleri (.env.example eklenir, .env eklenmez)
+.env
+
 # IntelliJ related
 *.iml
 *.ipr

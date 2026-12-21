@@ -1,7 +1,8 @@
 # ADR-0008: Biyometri, Kasa Anahtarını Keystore korumalı depoda tutacak
 
 **Durum:** Kabul edildi  
-**Tarih:** 21.12.2026
+**Tarih:** 21.12.2026  
+**Not:** iOS'ta Android Keystore'un yerini iOS Keychain alır; bkz. [ADR-0009](0009-ios-destegi.md).
 
 ## Bağlam
 

@@ -1,6 +1,6 @@
 # ADR-0001: Mobil uygulama Flutter ile, Android öncelikli geliştirilecek
 
-**Durum:** Kabul edildi  
+**Durum:** Kısmen değiştirildi: [ADR-0009](0009-ios-destegi.md) (uygulama artık iOS'u da hedefliyor)  
 **Tarih:** 21.12.2026
 
 ## Bağlam

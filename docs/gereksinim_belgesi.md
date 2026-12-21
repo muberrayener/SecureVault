@@ -29,7 +29,7 @@ SecureVault; kullanıcının parolalarını, TOTP doğrulama kodlarını ve Wi-F
 
 | Alan | Teknoloji / Paket |
 |---|---|
-| Mobil uygulama | Flutter / Dart (Android) |
+| Mobil uygulama | Flutter / Dart (Android ve iOS) |
 | State management | Riverpod |
 | Yerel veritabanı | SQLite / Drift |
 | Güvenli yerel depolama | flutter_secure_storage |
@@ -39,7 +39,7 @@ SecureVault; kullanıcının parolalarını, TOTP doğrulama kodlarını ve Wi-F
 | Hesap | Firebase Authentication |
 | Bulut yedek | Cloud Firestore |
 
-Desteklenen en düşük Android sürümü: Android 8.0 (API 26).
+Desteklenen en düşük sürümler: Android 8.0 (API 26) ve iOS 15.0.
 
 ## 1.4. Terimler
 
@@ -155,7 +155,7 @@ Tüm işlevsel olmayan gereksinimler zorunludur.
 | NFR-02 | Güvenlik | Master Password hiçbir yerde saklanmamalı ve cihazdan dışarı gönderilmemelidir. |
 | NFR-03 | Güvenlik | Firebase yalnızca şifreli veriyi görebilmelidir (zero-knowledge). |
 | NFR-04 | Güvenlik | Her kullanıcı Firestore'da yalnızca kendi yedeğine erişebilmelidir. |
-| NFR-05 | Güvenlik | Uygulama ekran görüntüsü alınmasını engellemeli ve son uygulamalar ekranında içeriği gizlemelidir. |
+| NFR-05 | Güvenlik | Uygulama son uygulamalar ekranında içeriği gizlemelidir. Android'de ekran görüntüsü alınması da engellenmelidir (iOS buna izin vermez). |
 | NFR-06 | Güvenlik | Parolalar ve TOTP sırları log kayıtlarına yazılmamalıdır. |
 | NFR-07 | Performans | Kasa Master Password ile en fazla 2 saniyede açılmalıdır. |
 | NFR-08 | Performans | 1.000 kayıtlık kasada listeleme 1 saniye, arama 300 ms içinde tamamlanmalıdır. |
@@ -177,7 +177,7 @@ Tüm işlevsel olmayan gereksinimler zorunludur.
 
 **Master Password değiştirme:** Yalnızca Kasa Anahtarı yeni parola ile yeniden şifrelenir, kayıtlar yeniden şifrelenmez. Eski yedekler eski Master Password ile açılır; bu nedenle değişiklikten sonra uygulama kullanıcıya yeni yedek almayı önerir.
 
-**Biyometri:** Açıldığında Kasa Anahtarı, Android Keystore ile korunan flutter_secure_storage'a kaydedilir ve biyometrik doğrulama sonrası buradan okunur. Kapatıldığında bu kayıt silinir.
+**Biyometri:** Açıldığında Kasa Anahtarı, Android Keystore / iOS Keychain ile korunan flutter_secure_storage'a kaydedilir ve biyometrik doğrulama sonrası buradan okunur. Kapatıldığında bu kayıt silinir.
 
 ## 5.2. Bulut Yedek
 
@@ -302,7 +302,7 @@ Yalnızca `backups/{uid}` belgesi (bkz. 5.2).
 - SHA256/SHA512 veya 8 haneli TOTP.
 - Wi-Fi taraması ve ağa otomatik bağlanma.
 - Dosyaya dışa/içe aktarma.
-- iOS, web ve masaüstü uygulamaları.
+- Web ve masaüstü uygulamaları.
 
 ---
 
