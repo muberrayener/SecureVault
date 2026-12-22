@@ -10,10 +10,13 @@ import '../support/fakes.dart';
 void main() {
   late InMemorySecureStore store;
   late AppDatabase db;
+  late FakeBiometricAuth biometric;
   late ProviderContainer container;
 
   ProviderContainer newContainer() {
-    final c = ProviderContainer(overrides: testOverrides(store: store, db: db));
+    final c = ProviderContainer(
+      overrides: testOverrides(store: store, db: db, biometric: biometric),
+    );
     // Notifier'ın dinleyici olmadan atılmaması için.
     c.listen(vaultControllerProvider, (_, _) {});
     return c;
@@ -31,6 +34,7 @@ void main() {
   setUp(() {
     store = InMemorySecureStore();
     db = memoryDatabase();
+    biometric = FakeBiometricAuth();
     container = newContainer();
   });
 
@@ -113,6 +117,123 @@ void main() {
     await controller().setUp('master-parola-123');
     controller().lock();
     expect(() => controller().add(content), throwsStateError);
+  });
+
+  group('biyometri', () {
+    Future<void> setUpWithBiometrics() async {
+      await settledState(container);
+      await controller().setUp('master-parola-123');
+      await controller().add(content);
+      expect(await controller().enableBiometrics('master-parola-123'), isTrue);
+    }
+
+    test('açılır, kilitlenince durum korunur, biyometriyle açılır', () async {
+      await setUpWithBiometrics();
+      expect(
+        (container.read(vaultControllerProvider) as VaultUnlocked)
+            .biometricEnabled,
+        isTrue,
+      );
+
+      controller().lock();
+      final locked = container.read(vaultControllerProvider) as VaultLocked;
+      expect(locked.biometricEnabled, isTrue);
+
+      expect(await controller().unlockWithBiometrics(), isTrue);
+      final state = container.read(vaultControllerProvider) as VaultUnlocked;
+      expect(state.items.single.content.displayTitle, 'GitHub');
+    });
+
+    test('uygulama yeniden açılınca biyometri durumu okunur', () async {
+      await setUpWithBiometrics();
+      container.dispose();
+      container = newContainer();
+      final state = await settledState(container);
+      expect((state as VaultLocked).biometricEnabled, isTrue);
+    });
+
+    test('doğrulama iptal edilirse kasa açılmaz', () async {
+      await setUpWithBiometrics();
+      controller().lock();
+      biometric.succeeds = false;
+      expect(await controller().unlockWithBiometrics(), isFalse);
+      expect(container.read(vaultControllerProvider), isA<VaultLocked>());
+    });
+
+    test('açmak için doğru Master Password gerekir', () async {
+      await settledState(container);
+      await controller().setUp('master-parola-123');
+      await expectLater(
+        controller().enableBiometrics('yanlis-parola-123'),
+        throwsA(isA<WrongPasswordException>()),
+      );
+      expect(biometric.prompts, 0);
+    });
+
+    test('cihazda biyometri yoksa açılamaz', () async {
+      await settledState(container);
+      await controller().setUp('master-parola-123');
+      biometric.available = false;
+      await expectLater(
+        controller().enableBiometrics('master-parola-123'),
+        throwsA(isA<BiometricUnavailableException>()),
+      );
+    });
+
+    test('kapatılınca biyometriyle açılamaz', () async {
+      await setUpWithBiometrics();
+      await controller().disableBiometrics();
+      controller().lock();
+      expect(await controller().unlockWithBiometrics(), isFalse);
+      expect(biometric.prompts, 1); // yalnızca etkinleştirirken
+    });
+  });
+
+  group('Master Password değiştirme', () {
+    test('yeni parola çalışır, eski çalışmaz, kayıtlar korunur', () async {
+      await settledState(container);
+      await controller().setUp('eski-parola-1234');
+      await controller().add(content);
+
+      await controller()
+          .changeMasterPassword('eski-parola-1234', 'yeni-parola-1234');
+      controller().lock();
+
+      await expectLater(
+        controller().unlock('eski-parola-1234'),
+        throwsA(isA<WrongPasswordException>()),
+      );
+      await controller().unlock('yeni-parola-1234');
+      expect(
+        (container.read(vaultControllerProvider) as VaultUnlocked).items,
+        hasLength(1),
+      );
+    });
+
+    test('mevcut parola yanlışsa değişmez', () async {
+      await settledState(container);
+      await controller().setUp('eski-parola-1234');
+      await expectLater(
+        controller()
+            .changeMasterPassword('yanlis-parola-12', 'yeni-parola-1234'),
+        throwsA(isA<WrongPasswordException>()),
+      );
+      controller().lock();
+      await controller().unlock('eski-parola-1234');
+    });
+
+    test('biyometri kapanır', () async {
+      await settledState(container);
+      await controller().setUp('eski-parola-1234');
+      await controller().enableBiometrics('eski-parola-1234');
+      await controller()
+          .changeMasterPassword('eski-parola-1234', 'yeni-parola-1234');
+      expect(
+        (container.read(vaultControllerProvider) as VaultUnlocked)
+            .biometricEnabled,
+        isFalse,
+      );
+    });
   });
 
   test('sıfırlama her şeyi siler', () async {

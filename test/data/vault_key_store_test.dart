@@ -71,6 +71,31 @@ void main() {
     await otherDefaults.unlock('dogru-parola-123');
   });
 
+  group('biyometri', () {
+    test('açılınca Kasa Anahtarı okunabilir, kapatılınca silinir', () async {
+      final key = await keys.create('dogru-parola-123');
+      expect(await keys.isBiometricEnabled(), isFalse);
+      expect(await keys.readBiometricKey(), isNull);
+
+      await keys.enableBiometric(key);
+      expect(await keys.isBiometricEnabled(), isTrue);
+      expect(await (await keys.readBiometricKey())!.extractBytes(),
+          await key.extractBytes());
+
+      await keys.disableBiometric();
+      expect(await keys.isBiometricEnabled(), isFalse);
+      expect(store.values.containsKey(StoreKeys.biometricKey), isFalse);
+    });
+
+    test('Master Password değişince biyometri kapanır', () async {
+      final key = await keys.create('eski-parola-1234');
+      await keys.enableBiometric(key);
+      await keys.changeMasterPassword(key, 'yeni-parola-1234');
+      expect(await keys.isBiometricEnabled(), isFalse);
+      expect(await keys.readBiometricKey(), isNull);
+    });
+  });
+
   test('clear tüm kayıtları siler', () async {
     await keys.create('dogru-parola-123');
     await keys.clear();

@@ -12,16 +12,71 @@ class UnlockScreen extends ConsumerStatefulWidget {
   ConsumerState<UnlockScreen> createState() => _UnlockScreenState();
 }
 
-class _UnlockScreenState extends ConsumerState<UnlockScreen> {
+class _UnlockScreenState extends ConsumerState<UnlockScreen>
+    with WidgetsBindingObserver {
   final _password = TextEditingController();
   bool _obscure = true;
   bool _busy = false;
   String? _error;
 
+  /// Biyometri penceresi uygulamayı kısa süre inactive yapar. Kullanıcı
+  /// iptal edince pencerenin tekrar tekrar açılmaması için otomatik deneme
+  /// uygulama her ön plana geldiğinde yalnızca bir kez yapılır.
+  bool _autoPrompted = false;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (WidgetsBinding.instance.lifecycleState ==
+          AppLifecycleState.resumed) {
+        _autoPromptBiometrics();
+      }
+    });
+  }
+
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _password.dispose();
     super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.hidden ||
+        state == AppLifecycleState.paused) {
+      _autoPrompted = false;
+    } else if (state == AppLifecycleState.resumed) {
+      _autoPromptBiometrics();
+    }
+  }
+
+  bool get _biometricEnabled {
+    final state = ref.read(vaultControllerProvider);
+    return state is VaultLocked && state.biometricEnabled;
+  }
+
+  void _autoPromptBiometrics() {
+    if (_autoPrompted || !mounted || !_biometricEnabled) return;
+    _autoPrompted = true;
+    _unlockWithBiometrics();
+  }
+
+  Future<void> _unlockWithBiometrics() async {
+    if (_busy) return;
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      await ref.read(vaultControllerProvider.notifier).unlockWithBiometrics();
+    } catch (_) {
+      if (mounted) setState(() => _error = 'Kasa açılamadı.');
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
   }
 
   Future<void> _unlock() async {
@@ -120,6 +175,15 @@ class _UnlockScreenState extends ConsumerState<UnlockScreen> {
                         )
                       : const Text('Kilidi Aç'),
                 ),
+                if (ref.watch(vaultControllerProvider)
+                    case VaultLocked(biometricEnabled: true)) ...[
+                  const SizedBox(height: 12),
+                  OutlinedButton.icon(
+                    onPressed: _busy ? null : _unlockWithBiometrics,
+                    icon: const Icon(Icons.fingerprint),
+                    label: const Text('Biyometri ile aç'),
+                  ),
+                ],
                 const SizedBox(height: 8),
                 TextButton(
                   onPressed: _busy ? null : _confirmReset,

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:qr_flutter/qr_flutter.dart';
 import 'package:securevault/app.dart';
 import 'package:securevault/data/app_database.dart';
 
@@ -142,6 +143,139 @@ void main() {
     await tester.pump(const Duration(minutes: 1));
     await tester.pump();
     expect(find.text('Kasa kilitli'), findsOneWidget);
+
+    await unmount(tester);
+  });
+
+  /// Sayfa geçişini tamamlar. İlk kare geçişi başlatır, ikincisi bitirir.
+  /// (TOTP listesindeki saniyelik zamanlayıcı yüzünden pumpAndSettle
+  /// kullanılamaz.)
+  Future<void> transition(WidgetTester tester) async {
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
+  }
+
+  Future<void> save(WidgetTester tester) async {
+    await tester.tap(find.text('Kaydet'));
+    await settle(tester);
+    await transition(tester);
+  }
+
+  testWidgets('TOTP hesabı elle eklenir ve kod gösterilir', (tester) async {
+    await pumpApp(tester);
+    await createVault(tester);
+
+    await tester.tap(find.text('TOTP'));
+    await tester.pump();
+    expect(find.textContaining('Henüz TOTP hesabı yok'), findsOneWidget);
+
+    await tester.tap(find.byTooltip('TOTP ekle'));
+    await transition(tester);
+    expect(find.text('QR kodu tara'), findsOneWidget);
+
+    await tester.enterText(
+        find.widgetWithText(TextFormField, 'Hizmet adı'), 'Google');
+    await tester.enterText(
+        find.widgetWithText(TextFormField, 'Gizli anahtar'), 'geçersiz!');
+    await tester.tap(find.text('Kaydet'));
+    await tester.pump();
+    expect(find.text('Gizli anahtar geçerli bir Base32 değeri değil.'),
+        findsOneWidget);
+
+    await tester.enterText(
+        find.widgetWithText(TextFormField, 'Gizli anahtar'),
+        'jbsw y3dp ehpk 3pxp');
+    await save(tester);
+
+    expect(find.text('Google'), findsOneWidget);
+    expect(find.byWidgetPredicate(
+      (w) => w is Text && RegExp(r'^\d{3} \d{3}$').hasMatch(w.data ?? ''),
+    ), findsOneWidget);
+
+    await unmount(tester);
+  });
+
+  testWidgets('Wi-Fi kaydı eklenir ve QR kodu gösterilir', (tester) async {
+    await pumpApp(tester);
+    await createVault(tester);
+
+    await tester.tap(find.text('Wi-Fi'));
+    await tester.pump();
+    await tester.tap(find.byTooltip('Wi-Fi ekle'));
+    await transition(tester);
+
+    await tester.enterText(
+        find.widgetWithText(TextFormField, 'Ağ adı (SSID)'), 'Ev_Agi');
+    await tester.enterText(
+        find.widgetWithText(TextFormField, 'Parola'), 'wifi-parolasi');
+    await save(tester);
+    expect(find.text('Ev_Agi'), findsOneWidget);
+    expect(find.text('WPA2'), findsOneWidget);
+
+    await tester.tap(find.text('Ev_Agi'));
+    await transition(tester);
+    expect(find.text('wifi-parolasi'), findsNothing);
+    expect(find.byType(QrImageView), findsNothing);
+
+    await tester.tap(find.text('Bağlantı QR kodunu göster'));
+    await tester.pump();
+    expect(find.byType(QrImageView), findsOneWidget);
+
+    await unmount(tester);
+  });
+
+  testWidgets('biyometri açılır ve kasa biyometriyle açılır', (tester) async {
+    final biometric = FakeBiometricAuth();
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: testOverrides(store: store, db: db, biometric: biometric),
+        child: const SecureVaultApp(),
+      ),
+    );
+    await settle(tester);
+    await createVault(tester);
+
+    await tester.tap(find.byTooltip('Ayarlar'));
+    await transition(tester);
+    await settle(tester);
+    await tester.tap(find.text('Biyometrik kilit açma'));
+    await transition(tester);
+
+    await tester.enterText(
+        find.descendant(
+            of: find.byType(AlertDialog), matching: find.byType(TextField)),
+        'master-parola-123');
+    await tester.tap(find.text('Devam'));
+    await settle(tester);
+    expect(
+      tester.widget<SwitchListTile>(find.byType(SwitchListTile)).value,
+      isTrue,
+    );
+    expect(biometric.prompts, 1);
+
+    // Kilitle: kilit ekranı açılınca biyometri kendiliğinden istenir.
+    Navigator.of(tester.element(find.byType(SwitchListTile))).pop();
+    await transition(tester);
+    await tester.tap(find.byTooltip('Kilitle'));
+    await settle(tester);
+
+    expect(biometric.prompts, 2);
+    expect(find.text('Kasa kilitli'), findsNothing);
+    expect(find.text('SecureVault'), findsOneWidget);
+
+    // Doğrulama iptal edilirse kilit ekranında kalınır, düğme görünür.
+    biometric.succeeds = false;
+    await tester.tap(find.byTooltip('Kilitle'));
+    await settle(tester);
+    expect(find.text('Kasa kilitli'), findsOneWidget);
+    expect(find.text('Biyometri ile aç'), findsOneWidget);
+    expect(biometric.prompts, 3);
+
+    biometric.succeeds = true;
+    await tester.tap(find.text('Biyometri ile aç'));
+    await settle(tester);
+    expect(find.text('Kasa kilitli'), findsNothing);
 
     await unmount(tester);
   });

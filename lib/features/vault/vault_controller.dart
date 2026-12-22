@@ -20,14 +20,28 @@ final class VaultNotSetUp extends VaultState {
 }
 
 final class VaultLocked extends VaultState {
-  const VaultLocked();
+  const VaultLocked({this.biometricEnabled = false});
+
+  final bool biometricEnabled;
 }
 
 final class VaultUnlocked extends VaultState {
-  const VaultUnlocked(this.items);
+  const VaultUnlocked(this.items, {this.biometricEnabled = false});
 
   /// Çözülmüş kayıtlar; yalnızca kasa açıkken bellekte durur.
   final List<VaultItem> items;
+  final bool biometricEnabled;
+
+  VaultUnlocked copyWith({List<VaultItem>? items, bool? biometricEnabled}) =>
+      VaultUnlocked(
+        items ?? this.items,
+        biometricEnabled: biometricEnabled ?? this.biometricEnabled,
+      );
+}
+
+/// Cihazda biyometri yok veya kayıtlı parmak izi/yüz bulunmuyor.
+class BiometricUnavailableException implements Exception {
+  const BiometricUnavailableException();
 }
 
 final vaultControllerProvider =
@@ -48,9 +62,13 @@ class VaultController extends Notifier<VaultState> {
   }
 
   Future<void> _init() async {
-    final isSetUp = await ref.read(vaultKeyStoreProvider).isSetUp();
+    final keys = ref.read(vaultKeyStoreProvider);
+    final isSetUp = await keys.isSetUp();
+    final biometric = isSetUp && await keys.isBiometricEnabled();
     if (!ref.mounted) return;
-    state = isSetUp ? const VaultLocked() : const VaultNotSetUp();
+    state = isSetUp
+        ? VaultLocked(biometricEnabled: biometric)
+        : const VaultNotSetUp();
   }
 
   /// İlk kurulum: Kasa Anahtarı oluşturulur ve kasa açılır.
@@ -67,16 +85,38 @@ class VaultController extends Notifier<VaultState> {
   /// Parola yanlışsa WrongPasswordException fırlatır.
   Future<void> unlock(String masterPassword) async {
     final key = await ref.read(vaultKeyStoreProvider).unlock(masterPassword);
+    await _openWith(key);
+  }
+
+  /// Biyometri açık değilse, doğrulama iptal edilirse veya başarısız olursa
+  /// false döner; kullanıcı Master Password ile devam eder.
+  Future<bool> unlockWithBiometrics() async {
+    final keys = ref.read(vaultKeyStoreProvider);
+    if (!await keys.isBiometricEnabled()) return false;
+    final ok = await ref
+        .read(biometricAuthProvider)
+        .authenticate('Kasanızın kilidini açın');
+    if (!ok) return false;
+    final key = await keys.readBiometricKey();
+    if (key == null) return false;
+    await _openWith(key);
+    return true;
+  }
+
+  Future<void> _openWith(SecretKey key) async {
     final items = await ref.read(vaultRepositoryProvider).loadAll(key);
+    final biometric =
+        await ref.read(vaultKeyStoreProvider).isBiometricEnabled();
     if (!ref.mounted) return;
     _key = key;
-    state = VaultUnlocked(items);
+    state = VaultUnlocked(items, biometricEnabled: biometric);
   }
 
   void lock() {
-    if (state is! VaultUnlocked) return;
+    final current = state;
+    if (current is! VaultUnlocked) return;
     _key = null;
-    state = const VaultLocked();
+    state = VaultLocked(biometricEnabled: current.biometricEnabled);
   }
 
   /// Tüm kayıtları ve anahtarları kalıcı olarak siler.
@@ -88,10 +128,45 @@ class VaultController extends Notifier<VaultState> {
     state = const VaultNotSetUp();
   }
 
+  /// Master Password doğrulanır, biyometrik doğrulama yapılır ve Kasa
+  /// Anahtarı Keystore/Keychain'e yazılır (ADR-0008). Kullanıcı doğrulamayı
+  /// iptal ederse false döner.
+  Future<bool> enableBiometrics(String masterPassword) async {
+    final current = _requireKey();
+    final keys = ref.read(vaultKeyStoreProvider);
+    // Yanlış parolada WrongPasswordException.
+    await keys.unlock(masterPassword);
+    final biometric = ref.read(biometricAuthProvider);
+    if (!await biometric.isAvailable()) {
+      throw const BiometricUnavailableException();
+    }
+    if (!await biometric.authenticate('Biyometrik kilit açmayı etkinleştirin')) {
+      return false;
+    }
+    await keys.enableBiometric(current);
+    _setUnlocked((s) => s.copyWith(biometricEnabled: true));
+    return true;
+  }
+
+  Future<void> disableBiometrics() async {
+    await ref.read(vaultKeyStoreProvider).disableBiometric();
+    _setUnlocked((s) => s.copyWith(biometricEnabled: false));
+  }
+
+  /// Mevcut parola yanlışsa WrongPasswordException fırlatır. Biyometri
+  /// kapatılır (veri_modeli.md, 8.5).
+  Future<void> changeMasterPassword(String current, String newPassword) async {
+    final key = _requireKey();
+    final keys = ref.read(vaultKeyStoreProvider);
+    await keys.unlock(current);
+    await keys.changeMasterPassword(key, newPassword);
+    _setUnlocked((s) => s.copyWith(biometricEnabled: false));
+  }
+
   Future<VaultItem> add(VaultContent content) async {
     final item =
         await ref.read(vaultRepositoryProvider).create(content, _requireKey());
-    _setItems((items) => [...items, item]);
+    _setUnlocked((s) => s.copyWith(items: [...s.items, item]));
     return item;
   }
 
@@ -99,8 +174,10 @@ class VaultController extends Notifier<VaultState> {
     final updated = await ref
         .read(vaultRepositoryProvider)
         .update(item, content, _requireKey());
-    _setItems(
-      (items) => [for (final i in items) i.id == item.id ? updated : i],
+    _setUnlocked(
+      (s) => s.copyWith(
+        items: [for (final i in s.items) i.id == item.id ? updated : i],
+      ),
     );
     return updated;
   }
@@ -108,7 +185,9 @@ class VaultController extends Notifier<VaultState> {
   Future<void> delete(String id) async {
     _requireKey();
     await ref.read(vaultRepositoryProvider).delete(id);
-    _setItems((items) => [for (final i in items) if (i.id != id) i]);
+    _setUnlocked(
+      (s) => s.copyWith(items: [for (final i in s.items) if (i.id != id) i]),
+    );
   }
 
   SecretKey _requireKey() {
@@ -118,9 +197,9 @@ class VaultController extends Notifier<VaultState> {
   }
 
   /// İşlem sürerken kasa kilitlendiyse durumu değiştirmez.
-  void _setItems(List<VaultItem> Function(List<VaultItem>) change) {
+  void _setUnlocked(VaultUnlocked Function(VaultUnlocked) change) {
     final current = state;
     if (!ref.mounted || current is! VaultUnlocked) return;
-    state = VaultUnlocked(change(current.items));
+    state = change(current);
   }
 }

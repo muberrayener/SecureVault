@@ -3,9 +3,14 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../passwords/password_form_screen.dart';
 import '../passwords/password_list.dart';
+import '../settings/settings_screen.dart';
+import '../totp/totp_form_screen.dart';
+import '../totp/totp_list.dart';
 import '../vault/vault_controller.dart';
+import '../wifi/wifi_form_screen.dart';
+import '../wifi/wifi_list.dart';
 
-/// Parolalar, TOTP ve Wi-Fi sekmeleri ile arama.
+/// Parolalar, TOTP ve Wi-Fi sekmeleri ile arama (FR-18).
 class HomeScreen extends ConsumerStatefulWidget {
   const HomeScreen({super.key});
 
@@ -17,10 +22,21 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   final _search = TextEditingController();
   int _tab = 0;
 
+  static const _addTooltips = ['Parola ekle', 'TOTP ekle', 'Wi-Fi ekle'];
+
   @override
   void dispose() {
     _search.dispose();
     super.dispose();
+  }
+
+  void _add() {
+    final Widget form = switch (_tab) {
+      0 => const PasswordFormScreen(),
+      1 => const TotpFormScreen(),
+      _ => const WifiFormScreen(),
+    };
+    Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => form));
   }
 
   @override
@@ -33,6 +49,13 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       appBar: AppBar(
         title: const Text('SecureVault'),
         actions: [
+          IconButton(
+            tooltip: 'Ayarlar',
+            icon: const Icon(Icons.settings),
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(builder: (_) => const SettingsScreen()),
+            ),
+          ),
           IconButton(
             tooltip: 'Kilitle',
             icon: const Icon(Icons.lock),
@@ -63,20 +86,14 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       ),
       body: switch (_tab) {
         0 => PasswordList(items: items, query: query),
-        1 => const _ComingSoon('TOTP kodları'),
-        _ => const _ComingSoon('Wi-Fi kayıtları'),
+        1 => TotpList(items: items, query: query),
+        _ => WifiList(items: items, query: query),
       },
-      floatingActionButton: _tab == 0
-          ? FloatingActionButton(
-              tooltip: 'Parola ekle',
-              onPressed: () => Navigator.of(context).push(
-                MaterialPageRoute<void>(
-                  builder: (_) => const PasswordFormScreen(),
-                ),
-              ),
-              child: const Icon(Icons.add),
-            )
-          : null,
+      floatingActionButton: FloatingActionButton(
+        tooltip: _addTooltips[_tab],
+        onPressed: _add,
+        child: const Icon(Icons.add),
+      ),
       bottomNavigationBar: NavigationBar(
         selectedIndex: _tab,
         onDestinationSelected: (i) => setState(() => _tab = i),
@@ -87,16 +104,5 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         ],
       ),
     );
-  }
-}
-
-class _ComingSoon extends StatelessWidget {
-  const _ComingSoon(this.feature);
-
-  final String feature;
-
-  @override
-  Widget build(BuildContext context) {
-    return Center(child: Text('$feature bir sonraki aşamada eklenecek.'));
   }
 }

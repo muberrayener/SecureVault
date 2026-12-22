@@ -58,7 +58,7 @@ lib/
   app.dart               MaterialApp ve kasa durumuna göre ekran seçimi
   bootstrap.dart         Veritabanı yoksa güvenli depolamayı temizler
   config/env.dart        .env değerleri (Firebase ayarları)
-  core/                  Şifreleme, parola üretici, pano
+  core/                  Şifreleme, TOTP, otpauth URI, Wi-Fi QR, biyometri, parola üretici, pano
   domain/vault_item.dart Kayıt türleri, JSON ve doğrulama kuralları
   data/                  Drift veritabanı, güvenli depolama, Kasa Anahtarı, kayıt deposu
   features/
@@ -67,6 +67,9 @@ lib/
     unlock/              Kilit ekranı
     home/                Ana ekran ve sekmeler
     passwords/           Parola listesi, ayrıntı, form, parola üretici
+    totp/                TOTP listesi, form, QR tarayıcı
+    wifi/                Wi-Fi listesi, ayrıntı ve QR kodu, form
+    settings/            Ayarlar, Master Password değiştirme
   ui/                    Ortak arayüz parçaları
 test/                    Birim ve widget testleri
 android/                 Android projesi

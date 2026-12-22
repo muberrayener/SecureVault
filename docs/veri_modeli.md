@@ -180,7 +180,7 @@ Algoritma (HMAC-SHA1), hane sayısı (6) ve süre (30 sn) sabittir; kayıtta tut
 | `securityType` | Evet | | `open` / `wep` / `wpa2` / `wpa3` |
 | `note` | Hayır | 2.000 karakter | |
 
-Wi-Fi QR kodu biçimi: `WIFI:T:<WPA|WEP|nopass>;S:<ssid>;P:<parola>;;`. WPA2 ve WPA3 için `T:WPA` kullanılır.
+Wi-Fi QR kodu biçimi: `WIFI:T:<WPA|WEP|nopass>;S:<ssid>;P:<parola>;;`. WPA2 ve WPA3 için `T:WPA` kullanılır. Açık ağda `P:` alanı yazılmaz. SSID ve parolada `\ ; , : "` karakterleri ters eğik çizgiyle kaçırılır (ör. `a;b` → `a\;b`).
 
 ---
 

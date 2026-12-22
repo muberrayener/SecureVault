@@ -58,11 +58,41 @@ class VaultKeyStore {
   }
 
   /// Aynı Kasa Anahtarını yeni Master Password ile yeniden sarmalar.
+  /// Biyometri kapatılır; kullanıcı isterse yeniden açar (veri_modeli.md, 8.5).
   Future<void> changeMasterPassword(
     SecretKey vaultKey,
     String newMasterPassword,
-  ) =>
-      _wrapAndStore(vaultKey, newMasterPassword);
+  ) async {
+    await _wrapAndStore(vaultKey, newMasterPassword);
+    await disableBiometric();
+  }
+
+  // --- Biyometri (ADR-0008) ---
+
+  Future<bool> isBiometricEnabled() async =>
+      await _store.read(StoreKeys.biometricEnabled) == 'true' &&
+      await _store.read(StoreKeys.biometricKey) != null;
+
+  /// Açık Kasa Anahtarını Keystore/Keychain korumalı depoya yazar.
+  Future<void> enableBiometric(SecretKey vaultKey) async {
+    await _store.write(
+      StoreKeys.biometricKey,
+      base64Encode(await vaultKey.extractBytes()),
+    );
+    await _store.write(StoreKeys.biometricEnabled, 'true');
+  }
+
+  Future<void> disableBiometric() async {
+    await _store.delete(StoreKeys.biometricKey);
+    await _store.delete(StoreKeys.biometricEnabled);
+  }
+
+  /// Biyometrik doğrulamadan sonra çağrılır. Biyometri kapalıysa null.
+  Future<SecretKey?> readBiometricKey() async {
+    if (!await isBiometricEnabled()) return null;
+    final value = await _store.read(StoreKeys.biometricKey);
+    return value == null ? null : SecretKey(base64Decode(value));
+  }
 
   /// Güvenli depolamadaki tüm kayıtları siler.
   Future<void> clear() => _store.deleteAll();

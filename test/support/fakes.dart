@@ -1,5 +1,6 @@
 import 'package:drift/native.dart';
 import 'package:flutter_riverpod/misc.dart';
+import 'package:securevault/core/biometric_auth.dart';
 import 'package:securevault/core/vault_crypto.dart';
 import 'package:securevault/data/app_database.dart';
 import 'package:securevault/data/secure_store.dart';
@@ -25,16 +26,35 @@ class InMemorySecureStore implements SecureStore {
   Future<void> deleteAll() async => values.clear();
 }
 
+class FakeBiometricAuth implements BiometricAuth {
+  bool available = true;
+
+  /// Bir sonraki doğrulamanın sonucu (kullanıcı onayladı mı).
+  bool succeeds = true;
+  int prompts = 0;
+
+  @override
+  Future<bool> isAvailable() async => available;
+
+  @override
+  Future<bool> authenticate(String reason) async {
+    prompts++;
+    return available && succeeds;
+  }
+}
+
 AppDatabase memoryDatabase() => AppDatabase(NativeDatabase.memory());
 
 /// Bellek içi depolama ve veritabanı kullanan provider değişiklikleri.
 List<Override> testOverrides({
   required InMemorySecureStore store,
   required AppDatabase db,
+  FakeBiometricAuth? biometric,
 }) =>
     [
       secureStoreProvider.overrideWithValue(store),
       appDatabaseProvider.overrideWithValue(db),
+      biometricAuthProvider.overrideWithValue(biometric ?? FakeBiometricAuth()),
       vaultKeyStoreProvider.overrideWith(
         (ref) => VaultKeyStore(
           ref.watch(secureStoreProvider),
