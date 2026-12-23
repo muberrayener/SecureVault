@@ -3,7 +3,9 @@ import 'dart:async';
 import 'package:cryptography/cryptography.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../data/backup_service.dart';
 import '../../domain/vault_item.dart';
+import '../account/account_providers.dart';
 import 'providers.dart';
 
 sealed class VaultState {
@@ -161,6 +163,25 @@ class VaultController extends Notifier<VaultState> {
     await keys.unlock(current);
     await keys.changeMasterPassword(key, newPassword);
     _setUnlocked((s) => s.copyWith(biometricEnabled: false));
+  }
+
+  /// Açık kasanın şifreli kopyasını [uid] hesabına yükler (FR-22).
+  Future<DateTime> backup(String uid) async {
+    final createdAt =
+        await ref.read(backupServiceProvider).backup(uid, _requireKey());
+    ref.invalidate(lastBackupAtProvider);
+    return createdAt;
+  }
+
+  /// Çözülmüş yedeği cihaza yazar ve kasayı yedekteki kayıtlarla açar
+  /// (FR-23). Kurulmamış cihazda (yeni telefon) da çalışır. Biyometri
+  /// kapatılır; kullanıcı isterse yeniden açar.
+  Future<void> restore(RestoredVault vault) async {
+    await ref.read(backupServiceProvider).apply(vault);
+    ref.invalidate(lastBackupAtProvider);
+    if (!ref.mounted) return;
+    _key = vault.key;
+    state = VaultUnlocked(vault.items);
   }
 
   Future<VaultItem> add(VaultContent content) async {

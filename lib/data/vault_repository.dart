@@ -75,6 +75,25 @@ class VaultRepository {
 
   Future<void> deleteAll() => _db.delete(_db.vaultItems).go();
 
+  // --- Yedekleme (docs/veri_modeli.md, 7.2 ve 8.6–8.7) ---
+
+  /// Satırlar olduğu gibi, içerikleri çözülmeden.
+  Future<List<VaultItemRow>> exportRows() =>
+      _db.select(_db.vaultItems).get();
+
+  /// Satırları çözer. Anahtar yanlışsa veya bir satır bozuksa hata fırlatır;
+  /// geri yüklemede veritabanına yazmadan önce yedeği doğrulamak için.
+  Future<List<VaultItem>> decodeRows(List<VaultItemRow> rows, SecretKey key) async =>
+      [for (final row in rows) await _decode(row, key)];
+
+  /// Tüm kayıtları tek bir işlemde [rows] ile değiştirir. Hata olursa
+  /// veritabanı değişmez.
+  Future<void> replaceAllRows(List<VaultItemRow> rows) =>
+      _db.transaction(() async {
+        await _db.delete(_db.vaultItems).go();
+        await _db.batch((b) => b.insertAll(_db.vaultItems, rows));
+      });
+
   void _validate(VaultContent content) {
     final error = content.validate();
     if (error != null) throw ArgumentError(error);

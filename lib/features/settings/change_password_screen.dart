@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../data/vault_key_store.dart';
+import '../account/account_providers.dart';
 import '../setup/setup_screen.dart';
 import '../vault/vault_controller.dart';
 
@@ -40,11 +41,17 @@ class _ChangePasswordScreenState extends ConsumerState<ChangePasswordScreen> {
           .read(vaultControllerProvider.notifier)
           .changeMasterPassword(_current.text, _new.text);
       if (!mounted) return;
+      // Eski yedek eski Master Password ile açılır (veri_modeli.md, 8.5).
+      final signedIn = ref.read(firebaseEnabledProvider) &&
+          ref.read(authUserProvider).value != null;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
+        SnackBar(
+          duration: const Duration(seconds: 8),
           content: Text(
             'Master Password değiştirildi. Biyometrik kilit açma kapatıldı; '
-            'isterseniz yeniden açabilirsiniz.',
+            'isterseniz yeniden açabilirsiniz.'
+            '${signedIn ? ' Buluttaki yedeğiniz hâlâ eski Master Password '
+                'ile açılır; yeni yedek almanız önerilir.' : ''}',
           ),
         ),
       );

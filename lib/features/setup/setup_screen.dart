@@ -2,9 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../ui/app_logo.dart';
+import '../account/account_providers.dart';
+import '../account/restore_screen.dart';
 import '../vault/vault_controller.dart';
 
-/// İlk kurulum: Master Password belirleme (FR-01, FR-02).
+/// İlk kurulum: Master Password belirleme (FR-01, FR-02) veya yeni cihazda
+/// buluttaki yedekten geri yükleme (FR-23).
 class SetupScreen extends ConsumerStatefulWidget {
   const SetupScreen({super.key});
 
@@ -129,6 +132,25 @@ class _SetupScreenState extends ConsumerState<SetupScreen> {
                           )
                         : const Text('Kasayı Oluştur'),
                   ),
+                  if (ref.watch(firebaseEnabledProvider)) ...[
+                    const SizedBox(height: 24),
+                    const Text(
+                      'Daha önce yedek aldınız mı?',
+                      textAlign: TextAlign.center,
+                    ),
+                    const SizedBox(height: 8),
+                    OutlinedButton.icon(
+                      icon: const Icon(Icons.cloud_download_outlined),
+                      label: const Text('Yedekten geri yükle'),
+                      onPressed: _busy
+                          ? null
+                          : () => Navigator.of(context).push(
+                                MaterialPageRoute<void>(
+                                  builder: (_) => const RestoreScreen(),
+                                ),
+                              ),
+                    ),
+                  ],
                 ],
               ),
             ),

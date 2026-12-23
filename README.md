@@ -48,7 +48,18 @@ Giriş ve bulut yedekleme için bir kez yapılır. Yapılmazsa uygulama Firebase
    - **iOS** → `GoogleService-Info.plist` dosyasını indirin.
 3. **Authentication → Sign-in method** bölümünden **E-posta/Parola**'yı açın.
 4. **Firestore Database** oluşturun ve **Rules** sekmesine [veri_modeli.md, Bölüm 7.4](docs/veri_modeli.md#74-güvenlik-kuralı)'teki kuralı yapıştırın.
-5. İndirilen iki dosyadaki değerleri `.env` dosyasına yazın. Hangi değerin nereden alınacağı `.env.example` içinde açıklanmıştır. Bu iki dosyanın projeye eklenmesine gerek yoktur.
+5. İndirilen iki dosyadaki değerleri `.env` dosyasına yazın. Hangi değerin nereden alınacağı `.env.example` içinde açıklanmıştır. Değerleri tırnak içine almayın. Bu iki dosyanın projeye eklenmesine gerek yoktur; `.gitignore` onları dışarıda tutmadığı için proje klasörüne de koymayın.
+
+`.env` derleme sırasında okunur; değer değiştirdikten sonra uygulama durdurulup yeniden başlatılmalıdır (hot reload yetmez).
+
+### Hesap ve yedekleme kullanımı
+
+- **Hesap:** Ayarlar → Hesap ve Yedekleme → *Giriş yap veya hesap oluştur*. Hesap parolası Master Password'den ayrıdır ve yalnızca buluttaki şifreli yedeğe erişimi korur.
+- **Yedekle:** Kasanın tamamı şifreli tek bir belge olarak `backups/{uid}` yoluna yazılır; eski yedeğin yerine geçer. Son yedek tarihi aynı ekranda görünür.
+- **Geri Yükle:** Ayarlardan (cihazdaki kasanın yerine geçer, onay istenir) veya yeni cihazda kurulum ekranındaki *Yedekten geri yükle* düğmesinden yapılır. Yedeği aldığınız sırada geçerli olan Master Password gerekir.
+- **Hesabı sil:** Önce buluttaki yedek, sonra Firebase hesabı silinir. Cihazdaki kasa kalır.
+
+Firebase ayarları verilmezse bu seçeneklerin hiçbiri görünmez.
 
 ## Proje Yapısı
 
@@ -60,16 +71,18 @@ lib/
   config/env.dart        .env değerleri (Firebase ayarları)
   core/                  Şifreleme, TOTP, otpauth URI, Wi-Fi QR, biyometri, parola üretici, pano
   domain/vault_item.dart Kayıt türleri, JSON ve doğrulama kuralları
-  data/                  Drift veritabanı, güvenli depolama, Kasa Anahtarı, kayıt deposu
+  data/                  Drift veritabanı, güvenli depolama, Kasa Anahtarı, kayıt deposu,
+                         Firebase hesabı (auth_service), bulut yedek (backup_store, backup_service)
   features/
     vault/               Kasa durumu (Riverpod), provider'lar, otomatik kilit
-    setup/               Kurulum ekranı
+    setup/               Kurulum ekranı (yedekten geri yükleme seçeneğiyle)
     unlock/              Kilit ekranı
     home/                Ana ekran ve sekmeler
     passwords/           Parola listesi, ayrıntı, form, parola üretici
     totp/                TOTP listesi, form
     wifi/                Wi-Fi listesi, ayrıntı ve QR kodu, form
     settings/            Ayarlar, Master Password değiştirme
+    account/             Giriş/kayıt, geri yükleme ekranı, ayarlardaki hesap ve yedekleme bölümü
   ui/                    Tema, logo, ortak arayüz parçaları, QR tarayıcı
 test/                    Birim ve widget testleri
 tool/                    Logo PNG'lerini üreten betik

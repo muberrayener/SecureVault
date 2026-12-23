@@ -66,7 +66,7 @@ Parametreler gerçek cihazda ölçülüp kasa açılışı 2 saniyeyi geçmeyece
 | `vault.encryptedKey` | EncryptedBlob | Sarmalama Anahtarı ile şifrelenmiş Kasa Anahtarı |
 | `vault.biometricKey` | base64 | Açık Kasa Anahtarı; yalnızca biyometri açıksa bulunur ([ADR-0008](adr/0008-biyometri-keystore.md)) |
 | `settings.biometricEnabled` | `true` / `false` | Biyometri açık mı |
-| `settings.lastBackupAt` | ISO 8601 | Son başarılı yedeğin zamanı |
+| `settings.lastBackupAt` | ISO 8601 | Bu cihazdan alınan veya geri yüklenen son yedeğin zamanı. Firebase'den çıkış yapılınca ve hesap silinince silinir; başka bir hesabın yedeği sanılmasın diye |
 
 `vault.encryptedKey` yoksa uygulama "kurulum yapılmamış" kabul edilir ve kurulum ekranını açar.
 
@@ -296,12 +296,18 @@ Kasa Anahtarı ve çözülmüş kayıtlar bellekten silinir. Veritabanı ve secu
 
 ## 8.7. Geri Yükleme
 
-1. `backups/{uid}` indirilir. Belge yoksa "yedek bulunamadı" gösterilir.
+Geri yükleme iki yerden başlatılır:
+
+- **Ayarlar:** Kasa açıkken. Yedek, cihazdaki kasanın yerine geçer; 5. adımda onay istenir.
+- **Kurulum ekranı (yeni cihaz):** Cihazda kasa yokken. Kullanıcı giriş yapar ve yedek kasa olarak kurulur. Değiştirilecek bir kasa olmadığı için onay istenmez.
+
+1. `backups/{uid}` sunucudan indirilir (cihazdaki önbellek kullanılmaz). Belge yoksa "yedek bulunamadı" gösterilir.
 2. `formatVersion` desteklenmiyorsa işlem durur.
 3. Kullanıcı Master Password'ünü girer; belgedeki `salt` ve `kdf` ile Kasa Anahtarı çözülür.
-4. `encryptedData` çözülür.
+4. `encryptedData` çözülür ve her kaydın içeriği Kasa Anahtarı ile çözülerek doğrulanır. Çözülemeyen bir kayıt varsa yedek bozuk sayılır.
 5. Kullanıcı onay verirse tek bir veritabanı işleminde (transaction) `vault_items` boşaltılır ve yedekteki satırlar yazılır.
-6. Secure storage'daki `vault.salt`, `vault.kdf`, `vault.encryptedKey` yedektekilerle değiştirilir; `vault.biometricKey` silinir.
+6. Secure storage'daki `vault.salt`, `vault.kdf`, `vault.encryptedKey` yedektekilerle değiştirilir; `vault.biometricKey` silinir. `vault.encryptedKey` en son yazılır. Yeni cihazda veritabanı dosyası anahtardan önce oluştuğu için yarıda kalan bir geri yükleme, açılıştaki temizlik kuralıyla (Bölüm 4) sıfırlanır.
+7. `settings.lastBackupAt` yedeğin tarihiyle güncellenir ve kasa, yedekteki kayıtlarla açık hale gelir.
 
 Herhangi bir adım başarısız olursa cihazdaki mevcut kasa değişmeden kalır.
 
@@ -312,12 +318,12 @@ Herhangi bir adım başarısız olursa cihazdaki mevcut kasa değişmeden kalır
 | Olay | Yerel kasa | Buluttaki yedek | Firebase hesabı |
 |---|---|---|---|
 | Kayıt silme | Kayıt silinir | Bir sonraki yedekte yer almaz | Değişmez |
-| Firebase'den çıkış | Kalır | Kalır | Kalır |
+| Firebase'den çıkış | Kalır (`settings.lastBackupAt` silinir) | Kalır | Kalır |
 | Hesap silme | Kalır | Silinir | Silinir |
 | Kasayı sıfırlama | Tüm kayıtlar ve secure storage silinir | Kalır | Değişmez |
 | Uygulamayı kaldırma | Silinir. iOS'ta Keychain kayıtları kalır, ama yeniden kurulumda ilk açılışta silinir (bkz. Bölüm 4) | Kalır | Kalır |
 
-Hesap silinirken önce `backups/{uid}` belgesi, sonra Firebase hesabı silinir.
+Hesap silinirken önce hesap parolası yeniden doğrulanır (Firebase, hesap silmek için yakın zamanda giriş yapılmış olmasını ister), sonra `backups/{uid}` belgesi, en son Firebase hesabı silinir. Parola önce doğrulandığı için yedeğin silinip hesabın silinemediği durum büyük ölçüde önlenir.
 
 ---
 

@@ -142,7 +142,7 @@ Not: İşletim sistemleri başka uygulamaların Wi-Fi ayarlarındaki parolaları
 | FR-20 | Kullanıcı e-posta ve parola ile Firebase hesabı oluşturabilmeli, giriş ve çıkış yapabilmelidir. | Must |
 | FR-21 | Kullanıcı Firebase hesap parolasını e-posta ile sıfırlayabilmelidir. Bu işlem kasayı açmaz. | Must |
 | FR-22 | Giriş yapmış kullanıcı "Yedekle" ile kasasının şifreli kopyasını buluta yükleyebilmelidir. Yeni yedek eskisinin yerine geçer. | Must |
-| FR-23 | Kullanıcı "Geri Yükle" ile yedeği indirip Master Password ile açabilmelidir. Geri yükleme, onay alındıktan sonra cihazdaki kasanın yerine geçer. | Must |
+| FR-23 | Kullanıcı "Geri Yükle" ile yedeği indirip Master Password ile açabilmelidir. Geri yükleme, onay alındıktan sonra cihazdaki kasanın yerine geçer. Yeni cihazda geri yükleme kurulum ekranından da başlatılabilir. | Must |
 | FR-24 | Ayarlarda son yedeğin tarihi gösterilmelidir. | Must |
 | FR-25 | Kullanıcı hesabını silebilmelidir. Hesapla birlikte buluttaki yedek de silinir; cihazdaki kasa kalır. | Should |
 

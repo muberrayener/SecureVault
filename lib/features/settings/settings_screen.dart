@@ -2,6 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../data/vault_key_store.dart';
+import '../../ui/password_dialog.dart';
+import '../../ui/section_header.dart';
+import '../account/account_section.dart';
 import '../vault/providers.dart';
 import '../vault/vault_controller.dart';
 import 'change_password_screen.dart';
@@ -20,9 +23,11 @@ class SettingsScreen extends ConsumerWidget {
       return;
     }
 
-    final password = await showDialog<String>(
-      context: context,
-      builder: (_) => const _MasterPasswordDialog(),
+    final password = await showPasswordDialog(
+      context,
+      title: 'Master Password',
+      label: 'Master Password',
+      helperText: 'Biyometriyi açmak için gerekli.',
     );
     if (password == null || !context.mounted) return;
 
@@ -53,7 +58,7 @@ class SettingsScreen extends ConsumerWidget {
       appBar: AppBar(title: const Text('Ayarlar')),
       body: ListView(
         children: [
-          const _Header('Güvenlik'),
+          const SectionHeader('Güvenlik'),
           SwitchListTile(
             secondary: const Icon(Icons.fingerprint),
             title: const Text('Biyometrik kilit açma'),
@@ -85,74 +90,9 @@ class SettingsScreen extends ConsumerWidget {
               'yapılmadığında kasa kilitlenir.',
             ),
           ),
+          const AccountSection(),
         ],
       ),
-    );
-  }
-}
-
-class _Header extends StatelessWidget {
-  const _Header(this.text);
-
-  final String text;
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
-      child: Text(
-        text,
-        style: Theme.of(context)
-            .textTheme
-            .titleSmall
-            ?.copyWith(color: Theme.of(context).colorScheme.primary),
-      ),
-    );
-  }
-}
-
-/// Biyometriyi açmadan önce Master Password'ü sorar (ADR-0008).
-class _MasterPasswordDialog extends StatefulWidget {
-  const _MasterPasswordDialog();
-
-  @override
-  State<_MasterPasswordDialog> createState() => _MasterPasswordDialogState();
-}
-
-class _MasterPasswordDialogState extends State<_MasterPasswordDialog> {
-  final _password = TextEditingController();
-
-  @override
-  void dispose() {
-    _password.dispose();
-    super.dispose();
-  }
-
-  void _submit() {
-    if (_password.text.isNotEmpty) Navigator.pop(context, _password.text);
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return AlertDialog(
-      title: const Text('Master Password'),
-      content: TextField(
-        controller: _password,
-        obscureText: true,
-        autofocus: true,
-        onSubmitted: (_) => _submit(),
-        decoration: const InputDecoration(
-          labelText: 'Master Password',
-          helperText: 'Biyometriyi açmak için gerekli.',
-        ),
-      ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.pop(context),
-          child: const Text('Vazgeç'),
-        ),
-        FilledButton(onPressed: _submit, child: const Text('Devam')),
-      ],
     );
   }
 }

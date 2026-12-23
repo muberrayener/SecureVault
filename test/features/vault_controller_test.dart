@@ -1,8 +1,11 @@
+import 'package:drift/drift.dart' show driftRuntimeOptions;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:securevault/data/app_database.dart';
+import 'package:securevault/data/backup_store.dart';
 import 'package:securevault/data/vault_key_store.dart';
 import 'package:securevault/domain/vault_item.dart';
+import 'package:securevault/features/account/account_providers.dart';
 import 'package:securevault/features/vault/vault_controller.dart';
 
 import '../support/fakes.dart';
@@ -11,11 +14,13 @@ void main() {
   late InMemorySecureStore store;
   late AppDatabase db;
   late FakeBiometricAuth biometric;
+  late FakeBackupStore backups;
   late ProviderContainer container;
 
   ProviderContainer newContainer() {
     final c = ProviderContainer(
-      overrides: testOverrides(store: store, db: db, biometric: biometric),
+      overrides: testOverrides(
+          store: store, db: db, biometric: biometric, backups: backups),
     );
     // Notifier'ın dinleyici olmadan atılmaması için.
     c.listen(vaultControllerProvider, (_, _) {});
@@ -35,6 +40,7 @@ void main() {
     store = InMemorySecureStore();
     db = memoryDatabase();
     biometric = FakeBiometricAuth();
+    backups = FakeBackupStore();
     container = newContainer();
   });
 
@@ -233,6 +239,70 @@ void main() {
             .biometricEnabled,
         isFalse,
       );
+    });
+  });
+
+  group('yedekleme', () {
+    const uid = 'kullanici-1';
+
+    test('yedek alınır ve son yedek zamanı yenilenir', () async {
+      await settledState(container);
+      await controller().setUp('master-parola-123');
+      await controller().add(content);
+      expect(await container.read(lastBackupAtProvider.future), isNull);
+
+      final createdAt = await controller().backup(uid);
+      expect(backups.documents, contains(uid));
+      expect(await container.read(lastBackupAtProvider.future), createdAt);
+    });
+
+    test('kilitliyken yedek alınamaz', () async {
+      await settledState(container);
+      await controller().setUp('master-parola-123');
+      controller().lock();
+      await expectLater(controller().backup(uid), throwsStateError);
+      expect(backups.documents, isEmpty);
+    });
+
+    test('yeni cihazda geri yükleme kasayı kurar ve açar', () async {
+      await settledState(container);
+      await controller().setUp('master-parola-123');
+      await controller().add(content);
+      await controller().enableBiometrics('master-parola-123');
+      await controller().backup(uid);
+      container.dispose();
+      await db.close();
+
+      // Yeni telefon: boş depolama ve veritabanı, aynı bulut hesabı.
+      driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
+      store = InMemorySecureStore();
+      db = memoryDatabase();
+      container = newContainer();
+      expect(await settledState(container), isA<VaultNotSetUp>());
+
+      final service = container.read(backupServiceProvider);
+      final restored =
+          await service.decrypt((await service.fetch(uid))!, 'master-parola-123');
+      await controller().restore(restored);
+
+      final state = container.read(vaultControllerProvider) as VaultUnlocked;
+      expect(state.items.single.content.displayTitle, 'GitHub');
+      expect(state.biometricEnabled, isFalse);
+
+      // Kilitlenip aynı Master Password ile yeniden açılır.
+      controller().lock();
+      await controller().unlock('master-parola-123');
+      expect(container.read(vaultControllerProvider), isA<VaultUnlocked>());
+    });
+
+    test('ağ hatasında kasa değişmez', () async {
+      await settledState(container);
+      await controller().setUp('master-parola-123');
+      backups.nextError = const BackupException('Sunucuya ulaşılamadı.');
+      await expectLater(
+          controller().backup(uid), throwsA(isA<BackupException>()));
+      expect(container.read(vaultControllerProvider), isA<VaultUnlocked>());
+      expect(await container.read(lastBackupAtProvider.future), isNull);
     });
   });
 

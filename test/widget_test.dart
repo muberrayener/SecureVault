@@ -1,3 +1,4 @@
+import 'package:drift/drift.dart' show driftRuntimeOptions;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -293,5 +294,182 @@ void main() {
     expect(find.byKey(const Key('privacy-cover')), findsNothing);
 
     await unmount(tester);
+  });
+
+  group('hesap ve bulut yedekleme', () {
+    late FakeAuthService auth;
+    late FakeBackupStore backups;
+
+    setUp(() {
+      auth = FakeAuthService();
+      backups = FakeBackupStore();
+    });
+
+    tearDown(() => auth.dispose());
+
+    Future<void> pumpWithFirebase(WidgetTester tester) async {
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides:
+              testOverrides(store: store, db: db, auth: auth, backups: backups),
+          child: const SecureVaultApp(),
+        ),
+      );
+      await settle(tester);
+    }
+
+    /// Ekranın altında kalmış olabilecek bir öğeye kaydırıp dokunur.
+    Future<void> tapScrolled(WidgetTester tester, Finder finder) async {
+      await tester.scrollUntilVisible(finder, 100,
+          scrollable: find.byType(Scrollable).first);
+      await tester.tap(finder);
+    }
+
+    Future<void> addPassword(WidgetTester tester) async {
+      await tester.tap(find.byTooltip('Parola ekle'));
+      await tester.pumpAndSettle();
+      await tester.enterText(
+          find.widgetWithText(TextFormField, 'Başlık'), 'GitHub');
+      await tester.enterText(
+          find.widgetWithText(TextFormField, 'Parola'), 'cok-gizli');
+      await tester.tap(find.text('Kaydet'));
+      await settle(tester);
+      await tester.pumpAndSettle();
+    }
+
+    Future<void> openSettings(WidgetTester tester) async {
+      await tester.tap(find.byTooltip('Ayarlar'));
+      await transition(tester);
+      await settle(tester);
+    }
+
+    testWidgets('Firebase ayarı yoksa hesap seçenekleri görünmez',
+        (tester) async {
+      await pumpApp(tester);
+      expect(find.text('Yedekten geri yükle'), findsNothing);
+      await createVault(tester);
+      await openSettings(tester);
+      expect(find.text('Hesap ve Yedekleme'), findsNothing);
+      await unmount(tester);
+    });
+
+    testWidgets('hesap oluşturulur, yedek alınır, yeni cihazda geri yüklenir',
+        (tester) async {
+      await pumpWithFirebase(tester);
+      await createVault(tester);
+      await addPassword(tester);
+      await openSettings(tester);
+
+      // Hesap oluştur.
+      await tapScrolled(tester, find.text('Giriş yap veya hesap oluştur'));
+      await transition(tester);
+      await tester.tap(find.text('Hesap oluştur'));
+      await tester.pump();
+      await tester.enterText(
+          find.widgetWithText(TextFormField, 'E-posta'), 'ben@ornek.com');
+      await tester.enterText(
+          find.widgetWithText(TextFormField, 'Hesap parolası'), 'kisa');
+      await tester.tap(find.widgetWithText(FilledButton, 'Hesap oluştur'));
+      await tester.pump();
+      expect(find.text('Hesap parolası en az 8 karakter olmalıdır.'),
+          findsOneWidget);
+      await tester.enterText(
+          find.widgetWithText(TextFormField, 'Hesap parolası'),
+          'hesap-parolasi');
+      await tester.enterText(
+          find.widgetWithText(TextFormField, 'Hesap parolası (tekrar)'),
+          'hesap-parolasi');
+      await tester.tap(find.widgetWithText(FilledButton, 'Hesap oluştur'));
+      await settle(tester);
+      await transition(tester);
+      expect(auth.accounts, {'ben@ornek.com': 'hesap-parolasi'});
+
+      // Yedekle.
+      await tapScrolled(tester, find.text('Yedekle'));
+      await settle(tester);
+      expect(find.text('Kasanızın şifreli yedeği alındı.'), findsOneWidget);
+      expect(find.textContaining('Son yedek: '), findsOneWidget);
+      expect(backups.documents.keys,
+          [FakeAuthService.uidFor('ben@ornek.com')]);
+
+      await unmount(tester);
+
+      // Yeni telefon: boş kasa, oturum kapalı, aynı bulut.
+      await auth.signOut();
+      await tester.runAsync(db.close);
+      driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
+      store = InMemorySecureStore();
+      db = memoryDatabase();
+      await pumpWithFirebase(tester);
+
+      await tapScrolled(tester, find.text('Yedekten geri yükle'));
+      await transition(tester);
+      await tester.tap(find.widgetWithText(FilledButton, 'Giriş yap'));
+      await transition(tester);
+      await tester.enterText(
+          find.widgetWithText(TextFormField, 'E-posta'), 'ben@ornek.com');
+      await tester.enterText(
+          find.widgetWithText(TextFormField, 'Hesap parolası'),
+          'hesap-parolasi');
+      await tester.tap(find.widgetWithText(FilledButton, 'Giriş yap'));
+      await settle(tester);
+      await transition(tester);
+      expect(find.textContaining('Yedek tarihi: '), findsOneWidget);
+
+      // Yanlış Master Password.
+      await tester.enterText(
+          find.widgetWithText(TextField, 'Master Password'), 'yanlis-parola-1');
+      await tester.tap(find.widgetWithText(FilledButton, 'Geri Yükle'));
+      await settle(tester);
+      expect(find.textContaining('Master Password yanlış.'), findsOneWidget);
+
+      // Doğru Master Password: kasa yedekteki kayıtlarla açılır.
+      await tester.enterText(
+          find.widgetWithText(TextField, 'Master Password'),
+          'master-parola-123');
+      await tester.tap(find.widgetWithText(FilledButton, 'Geri Yükle'));
+      await settle(tester);
+      await transition(tester);
+      expect(find.text('GitHub'), findsOneWidget);
+      expect(find.textContaining('Yedek geri yüklendi (1 kayıt)'),
+          findsOneWidget);
+
+      await unmount(tester);
+    });
+
+    testWidgets('hesap silinince yedek de silinir, kasa kalır', (tester) async {
+      await auth.signUp('ben@ornek.com', 'hesap-parolasi');
+      await pumpWithFirebase(tester);
+      await createVault(tester);
+      await addPassword(tester);
+      await openSettings(tester);
+
+      await tapScrolled(tester, find.text('Yedekle'));
+      await settle(tester);
+      expect(backups.documents, hasLength(1));
+
+      await tapScrolled(tester, find.text('Hesabı sil'));
+      await transition(tester);
+      await tester.enterText(
+          find.descendant(
+              of: find.byType(AlertDialog), matching: find.byType(TextField)),
+          'hesap-parolasi');
+      await tester.tap(find.widgetWithText(FilledButton, 'Hesabı sil'));
+      await settle(tester);
+      await transition(tester);
+
+      expect(backups.documents, isEmpty);
+      expect(auth.accounts, isEmpty);
+      expect(find.textContaining('Hesabınız ve buluttaki yedeğiniz silindi'),
+          findsOneWidget);
+      expect(find.text('Giriş yap veya hesap oluştur'), findsOneWidget);
+
+      // Cihazdaki kasa değişmedi.
+      Navigator.of(tester.element(find.text('Ayarlar'))).pop();
+      await transition(tester);
+      expect(find.text('GitHub'), findsOneWidget);
+
+      await unmount(tester);
+    });
   });
 }

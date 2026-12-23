@@ -10,6 +10,24 @@ class WrongPasswordException implements Exception {
   const WrongPasswordException();
 }
 
+/// Kasa Anahtarını açmak için gereken, Master Password dışındaki her şey.
+/// Cihazda güvenli depolamada, yedekte belgenin içinde durur
+/// (docs/veri_modeli.md, Bölüm 4 ve 7.1).
+class KeyMaterial {
+  const KeyMaterial({
+    required this.salt,
+    required this.kdf,
+    required this.encryptedKey,
+  });
+
+  /// base64
+  final String salt;
+  final KdfParams kdf;
+
+  /// EncryptedBlob: Sarmalama Anahtarı ile şifrelenmiş Kasa Anahtarı.
+  final String encryptedKey;
+}
+
 /// Kasa Anahtarının oluşturulması, Master Password ile sarmalanması ve
 /// açılması. Ayrıntılar: docs/veri_modeli.md, Bölüm 3 ve 8.
 class VaultKeyStore {
@@ -37,24 +55,50 @@ class VaultKeyStore {
   }
 
   /// Kasa Anahtarını açar. Parola yanlışsa [WrongPasswordException] fırlatır.
-  Future<SecretKey> unlock(String masterPassword) async {
+  Future<SecretKey> unlock(String masterPassword) async =>
+      unwrap(await readKeyMaterial(), masterPassword);
+
+  /// Cihazdaki anahtar bilgisi; yedeğe konur.
+  Future<KeyMaterial> readKeyMaterial() async {
     final salt = await _store.read(StoreKeys.salt);
     final kdf = await _store.read(StoreKeys.kdf);
     final encryptedKey = await _store.read(StoreKeys.encryptedKey);
     if (salt == null || kdf == null || encryptedKey == null) {
       throw StateError('Kasa kurulmamış.');
     }
+    return KeyMaterial(
+      salt: salt,
+      kdf: KdfParams.fromJson(jsonDecode(kdf) as Map<String, dynamic>),
+      encryptedKey: encryptedKey,
+    );
+  }
 
+  /// [material] içindeki Kasa Anahtarını açar; cihazdaki kayıtlara dokunmaz.
+  /// Yedekten geri yüklemede de kullanılır. Parola yanlışsa
+  /// [WrongPasswordException] fırlatır.
+  Future<SecretKey> unwrap(KeyMaterial material, String masterPassword) async {
     final wrappingKey = await _crypto.deriveWrappingKey(
       masterPassword,
-      base64Decode(salt),
-      KdfParams.fromJson(jsonDecode(kdf) as Map<String, dynamic>),
+      base64Decode(material.salt),
+      material.kdf,
     );
     try {
-      return SecretKey(await _crypto.decrypt(encryptedKey, wrappingKey));
+      return SecretKey(
+          await _crypto.decrypt(material.encryptedKey, wrappingKey));
     } on DecryptionException {
       throw const WrongPasswordException();
     }
+  }
+
+  /// Geri yüklemede cihazdaki anahtar bilgisini yedektekiyle değiştirir.
+  /// Biyometrideki anahtar eski kasaya ait olduğu için biyometri kapatılır
+  /// (veri_modeli.md, 8.7).
+  Future<void> replaceKeyMaterial(KeyMaterial material) async {
+    await disableBiometric();
+    await _store.write(StoreKeys.salt, material.salt);
+    await _store.write(StoreKeys.kdf, jsonEncode(material.kdf.toJson()));
+    // En son yazılır: isSetUp() bu kayda bakar.
+    await _store.write(StoreKeys.encryptedKey, material.encryptedKey);
   }
 
   /// Aynı Kasa Anahtarını yeni Master Password ile yeniden sarmalar.
