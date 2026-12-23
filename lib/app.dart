@@ -6,7 +6,9 @@ import 'features/setup/setup_screen.dart';
 import 'features/unlock/unlock_screen.dart';
 import 'features/vault/auto_lock.dart';
 import 'features/vault/vault_controller.dart';
+import 'ui/app_logo.dart';
 import 'ui/privacy_cover.dart';
+import 'ui/theme.dart';
 
 class SecureVaultApp extends ConsumerStatefulWidget {
   const SecureVaultApp({super.key, this.autoLockTimeout});
@@ -33,9 +35,9 @@ class _SecureVaultAppState extends ConsumerState<SecureVaultApp> {
     return MaterialApp(
       title: 'SecureVault',
       navigatorKey: _navigatorKey,
-      theme: ThemeData(
-        colorScheme: ColorScheme.fromSeed(seedColor: Colors.indigo),
-      ),
+      theme: AppTheme.light(),
+      darkTheme: AppTheme.dark(),
+      themeMode: ThemeMode.system,
       builder: (context, child) => PrivacyCover(
         child: widget.autoLockTimeout == null
             ? AutoLock(child: child!)
@@ -54,7 +56,8 @@ class VaultGate extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     return switch (ref.watch(vaultControllerProvider)) {
       VaultLoading() => const Scaffold(
-          body: Center(child: CircularProgressIndicator()),
+          backgroundColor: BrandColors.navy,
+          body: Center(child: AppLogo(size: 96, withBackground: false)),
         ),
       VaultNotSetUp() => const SetupScreen(),
       VaultLocked() => const UnlockScreen(),

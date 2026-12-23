@@ -72,7 +72,6 @@ class _ChangePasswordScreenState extends ConsumerState<ChangePasswordScreen> {
         InputDecoration(
           labelText: label,
           errorText: error,
-          border: const OutlineInputBorder(),
         );
 
     return Scaffold(

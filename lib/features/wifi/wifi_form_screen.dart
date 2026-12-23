@@ -143,7 +143,6 @@ class _WifiFormScreenState extends ConsumerState<WifiFormScreen> {
               autocorrect: false,
               decoration: const InputDecoration(
                 labelText: 'Ağ adı (SSID)',
-                border: OutlineInputBorder(),
               ),
               validator: (v) => checkLength(
                   v ?? '', 'Ağ adı (SSID)', WifiContent.maxSsid,
@@ -154,7 +153,6 @@ class _WifiFormScreenState extends ConsumerState<WifiFormScreen> {
               initialValue: _security,
               decoration: const InputDecoration(
                 labelText: 'Güvenlik türü',
-                border: OutlineInputBorder(),
               ),
               items: [
                 for (final s in WifiSecurity.values)
@@ -172,7 +170,6 @@ class _WifiFormScreenState extends ConsumerState<WifiFormScreen> {
               decoration: InputDecoration(
                 labelText: 'Parola',
                 helperText: _isOpen ? 'Açık ağlarda parola yoktur.' : null,
-                border: const OutlineInputBorder(),
                 suffixIcon: IconButton(
                   tooltip: _obscure ? 'Göster' : 'Gizle',
                   icon: Icon(
@@ -191,7 +188,6 @@ class _WifiFormScreenState extends ConsumerState<WifiFormScreen> {
               maxLines: 4,
               decoration: const InputDecoration(
                 labelText: 'Not',
-                border: OutlineInputBorder(),
               ),
               validator: (v) =>
                   checkLength(v ?? '', 'Not', WifiContent.maxNote),

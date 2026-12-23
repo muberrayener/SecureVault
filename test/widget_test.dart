@@ -282,15 +282,15 @@ void main() {
 
   testWidgets('arka plandayken içerik gizlenir', (tester) async {
     await pumpApp(tester);
-    expect(find.byIcon(Icons.lock), findsNothing);
+    expect(find.byKey(const Key('privacy-cover')), findsNothing);
 
     tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
     await tester.pump();
-    expect(find.byIcon(Icons.lock), findsOneWidget);
+    expect(find.byKey(const Key('privacy-cover')), findsOneWidget);
 
     tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
     await tester.pump();
-    expect(find.byIcon(Icons.lock), findsNothing);
+    expect(find.byKey(const Key('privacy-cover')), findsNothing);
 
     await unmount(tester);
   });

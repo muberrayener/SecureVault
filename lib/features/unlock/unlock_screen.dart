@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../data/vault_key_store.dart';
+import '../../ui/app_logo.dart';
 import '../vault/vault_controller.dart';
 
 /// Kasayı Master Password ile açma (FR-03).
@@ -137,8 +138,7 @@ class _UnlockScreenState extends ConsumerState<UnlockScreen>
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Icon(Icons.lock_outline,
-                    size: 64, color: theme.colorScheme.primary),
+                const Center(child: AppLogo(size: 80)),
                 const SizedBox(height: 16),
                 Text(
                   'Kasa kilitli',
@@ -155,7 +155,6 @@ class _UnlockScreenState extends ConsumerState<UnlockScreen>
                   onSubmitted: (_) => _unlock(),
                   decoration: InputDecoration(
                     labelText: 'Master Password',
-                    border: const OutlineInputBorder(),
                     errorText: _error,
                     suffixIcon: IconButton(
                       tooltip: _obscure ? 'Göster' : 'Gizle',

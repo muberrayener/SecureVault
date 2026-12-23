@@ -130,7 +130,6 @@ class _TotpFormScreenState extends ConsumerState<TotpFormScreen> {
               decoration: const InputDecoration(
                 labelText: 'Hizmet adı',
                 hintText: 'ör. Google',
-                border: OutlineInputBorder(),
               ),
               validator: (v) => checkLength(
                   v ?? '', 'Hizmet adı', TotpContent.maxIssuer,
@@ -144,7 +143,6 @@ class _TotpFormScreenState extends ConsumerState<TotpFormScreen> {
               decoration: const InputDecoration(
                 labelText: 'Hesap adı',
                 hintText: 'ör. ornek@posta.com',
-                border: OutlineInputBorder(),
               ),
               validator: (v) => checkLength(
                   v ?? '', 'Hesap adı', TotpContent.maxAccountName),
@@ -158,7 +156,6 @@ class _TotpFormScreenState extends ConsumerState<TotpFormScreen> {
               decoration: InputDecoration(
                 labelText: 'Gizli anahtar',
                 helperText: 'Hizmetin verdiği Base32 anahtar (A–Z, 2–7)',
-                border: const OutlineInputBorder(),
                 suffixIcon: IconButton(
                   tooltip: _obscure ? 'Göster' : 'Gizle',
                   icon: Icon(

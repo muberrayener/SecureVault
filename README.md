@@ -70,11 +70,23 @@ lib/
     totp/                TOTP listesi, form
     wifi/                Wi-Fi listesi, ayrıntı ve QR kodu, form
     settings/            Ayarlar, Master Password değiştirme
-  ui/                    Ortak arayüz parçaları, QR tarayıcı
+  ui/                    Tema, logo, ortak arayüz parçaları, QR tarayıcı
 test/                    Birim ve widget testleri
+tool/                    Logo PNG'lerini üreten betik
+assets/branding/         Uygulama simgesi ve açılış ekranı görselleri
 android/                 Android projesi
 ios/                     iOS projesi
 docs/                    SRS, veri modeli, ADR'ler
+```
+
+## Tema ve Logo
+
+Renkler ve bileşen stilleri `lib/ui/theme.dart` içindedir; uygulama sistemin açık/koyu moduna uyar. Logo `lib/ui/app_logo.dart` içinde kodla çizilir. Logo değişirse simge ve açılış ekranı şu komutlarla yeniden üretilir:
+
+```bash
+flutter test tool/generate_branding_test.dart   # assets/branding/*.png
+dart run flutter_launcher_icons                 # Android ve iOS uygulama simgeleri
+dart run flutter_native_splash:create           # Android ve iOS açılış ekranı
 ```
 
 ## Notlar

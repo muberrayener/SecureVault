@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import 'app_logo.dart';
+
 /// Uygulama ön planda değilken içeriği bir örtüyle gizler.
 ///
 /// İşletim sistemi son uygulamalar ekranı için görüntüyü uygulama arka plana
@@ -44,9 +46,10 @@ class _PrivacyCoverState extends State<PrivacyCover>
         widget.child,
         if (_covered)
           Positioned.fill(
-            child: ColoredBox(
-              color: Theme.of(context).colorScheme.surface,
-              child: const Center(child: Icon(Icons.lock, size: 64)),
+            child: const ColoredBox(
+              key: Key('privacy-cover'),
+              color: BrandColors.navy,
+              child: Center(child: AppLogo(size: 96, withBackground: false)),
             ),
           ),
       ],

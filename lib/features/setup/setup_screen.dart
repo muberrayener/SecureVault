@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../ui/app_logo.dart';
 import '../vault/vault_controller.dart';
 
 /// İlk kurulum: Master Password belirleme (FR-01, FR-02).
@@ -57,8 +58,7 @@ class _SetupScreenState extends ConsumerState<SetupScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Icon(Icons.shield_outlined,
-                      size: 64, color: theme.colorScheme.primary),
+                  const Center(child: AppLogo(size: 80)),
                   const SizedBox(height: 16),
                   Text(
                     'Kasanızı oluşturun',
@@ -78,7 +78,6 @@ class _SetupScreenState extends ConsumerState<SetupScreen> {
                     enabled: !_busy,
                     decoration: InputDecoration(
                       labelText: 'Master Password',
-                      border: const OutlineInputBorder(),
                       suffixIcon: IconButton(
                         tooltip: _obscure ? 'Göster' : 'Gizle',
                         icon: Icon(
@@ -99,7 +98,6 @@ class _SetupScreenState extends ConsumerState<SetupScreen> {
                     enabled: !_busy,
                     decoration: const InputDecoration(
                       labelText: 'Master Password (tekrar)',
-                      border: OutlineInputBorder(),
                     ),
                     validator: (value) => value != _password.text
                         ? 'Parolalar eşleşmiyor.'

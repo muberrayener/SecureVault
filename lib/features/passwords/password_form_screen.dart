@@ -130,7 +130,6 @@ class _PasswordFormScreenState extends ConsumerState<PasswordFormScreen> {
                 enableSuggestions: false,
                 decoration: InputDecoration(
                   labelText: 'Parola',
-                  border: const OutlineInputBorder(),
                   suffixIcon: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
@@ -194,7 +193,6 @@ class _PasswordFormScreenState extends ConsumerState<PasswordFormScreen> {
         autocorrect: false,
         decoration: InputDecoration(
           labelText: label,
-          border: const OutlineInputBorder(),
         ),
         validator: (v) =>
             checkLength(v ?? '', label, maxLength, required: required),
