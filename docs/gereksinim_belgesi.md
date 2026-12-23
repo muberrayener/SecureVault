@@ -1,6 +1,6 @@
 # SecureVault – Yazılım Gereksinimleri Belirtimi (SRS)
 
-**Belge Sürümü:** 1.0  
+**Belge Sürümü:** 1.1  
 **Tarih:** 21 Aralık 2026  
 **Proje Adı:** SecureVault – Password Manager & Authenticator  
 **Belge Türü:** Software Requirements Specification (SRS)
@@ -124,6 +124,9 @@ Sistemde tek kullanıcı türü vardır. Uygulama hesap açmadan kullanılabilir
 | FR-15 | Kullanıcı SSID, parola, güvenlik türü (Açık / WEP / WPA2 / WPA3) ve not içeren Wi-Fi kaydı ekleyebilmelidir. | Must |
 | FR-16 | Kullanıcı Wi-Fi kayıtlarını listeleyebilmeli, görüntüleyebilmeli, düzenleyebilmeli ve silebilmelidir. | Must |
 | FR-17 | Sistem Wi-Fi kaydı için bağlantı QR kodu gösterebilmelidir. | Should |
+| FR-26 | Kullanıcı yeni Wi-Fi kaydını, telefonun Wi-Fi paylaşım QR kodunu tarayarak doldurabilmelidir. Kurumsal (EAP) ağlar desteklenmez. | Should |
+
+Not: İşletim sistemleri başka uygulamaların Wi-Fi ayarlarındaki parolaları okumasına izin vermez. FR-26, kullanıcının paylaşım QR kodunu taratmasıyla bu boşluğu kapatır.
 
 ## 3.5. Ortak Özellikler
 
@@ -288,7 +291,7 @@ Yalnızca `backups/{uid}` belgesi (bkz. 5.2).
 
 **Must Have:** Master Password ve otomatik kilit; parola, TOTP ve Wi-Fi kayıtları; arama; pano temizleme; parola üretici; Firebase hesabı; bulut yedekleme ve geri yükleme.
 
-**Should Have:** Biyometrik kilit açma, Wi-Fi QR kodu, hesap silme.
+**Should Have:** Biyometrik kilit açma, Wi-Fi QR kodu gösterme ve QR koddan içe aktarma, hesap silme.
 
 ---
 
@@ -301,6 +304,8 @@ Yalnızca `backups/{uid}` belgesi (bkz. 5.2).
 - Kategoriler, favoriler ve parola güvenliği analizi.
 - SHA256/SHA512 veya 8 haneli TOTP.
 - Wi-Fi taraması ve ağa otomatik bağlanma.
+- Wi-Fi ayarlarına girilen veya kayıtlı Wi-Fi parolalarını okuma (işletim sistemi izin vermez; yerine FR-26).
+- Otomatik doldurma: başka uygulamalarda ve tarayıcıda parola önerme ve "Parolayı kaydetmek ister misiniz?" penceresi (Android Autofill Service, iOS Credential Provider). Gerekçe: [ADR-0010](adr/0010-otomatik-doldurma-kapsam-disi.md).
 - Dosyaya dışa/içe aktarma.
 - Web ve masaüstü uygulamaları.
 
@@ -320,6 +325,7 @@ Yalnızca `backups/{uid}` belgesi (bkz. 5.2).
 | 8 | Bir kullanıcı başka bir kullanıcının yedeğini okuyamaz. | NFR-04 |
 | 9 | Yedek, başka bir telefonda Master Password ile geri yüklenebilir. | FR-22, FR-23 |
 | 10 | Firebase hesap parolası sıfırlandığında kasa açılmaz. | FR-21 |
+| 11 | Android'in Wi-Fi paylaşım QR kodu taranınca ağ adı, parola ve güvenlik türü doğru doldurulur. | FR-26 |
 
 ---
 
@@ -330,3 +336,4 @@ Yeni bir gereksinim ortaya çıktığında etkisi ve önceliği değerlendirilir
 | Sürüm | Tarih | Açıklama |
 |---|---|---|
 | 1.0 | 21.12.2026 | İlk sürüm |
+| 1.1 | 23.12.2026 | Wi-Fi QR koddan içe aktarma (FR-26) eklendi; otomatik doldurma ve Wi-Fi ayarlarından parola okuma kapsam dışı olarak yazıldı |

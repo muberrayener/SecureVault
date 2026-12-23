@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/wifi_qr.dart';
 import '../../domain/vault_item.dart';
+import '../../ui/qr_scan_screen.dart';
 import '../vault/vault_controller.dart';
 
 /// Wi-Fi kaydı ekleme ve düzenleme (FR-15, FR-16).
@@ -43,6 +45,26 @@ class _WifiFormScreenState extends ConsumerState<WifiFormScreen> {
     _password.dispose();
     _note.dispose();
     super.dispose();
+  }
+
+  Future<void> _scan() async {
+    final scanned = await Navigator.of(context).push<WifiContent>(
+      MaterialPageRoute(
+        builder: (_) => const QrScanScreen<WifiContent>(
+          title: 'Wi-Fi QR kodunu tara',
+          hint: 'Ağa bağlı bir telefonda Wi-Fi ayarlarından ağın paylaşım QR '
+              'kodunu açın ve çerçeveye getirin.',
+          parse: parseWifiQr,
+        ),
+      ),
+    );
+    if (scanned == null) return;
+    setState(() {
+      _ssid.text = scanned.ssid;
+      _password.text = scanned.password;
+      _security = scanned.securityType;
+      _obscure = true;
+    });
   }
 
   Future<void> _save() async {
@@ -91,6 +113,30 @@ class _WifiFormScreenState extends ConsumerState<WifiFormScreen> {
         child: ListView(
           padding: const EdgeInsets.all(16),
           children: [
+            if (!_isEdit) ...[
+              FilledButton.tonalIcon(
+                onPressed: _busy ? null : _scan,
+                icon: const Icon(Icons.qr_code_scanner),
+                label: const Text('QR kodundan doldur'),
+              ),
+              Padding(
+                padding: const EdgeInsets.only(top: 8),
+                child: Text(
+                  'Android: Ayarlar → Wi-Fi → ağ → Paylaş ekranındaki QR kodu.\n'
+                  'iPhone (iOS 18+): Parolalar uygulaması → Wi-Fi → ağ → '
+                  'Ağ QR Kodunu Göster.',
+                  style: Theme.of(context).textTheme.bodySmall,
+                  textAlign: TextAlign.center,
+                ),
+              ),
+              const Padding(
+                padding: EdgeInsets.symmetric(vertical: 16),
+                child: Text(
+                  'veya bilgileri elle girin',
+                  textAlign: TextAlign.center,
+                ),
+              ),
+            ],
             TextFormField(
               controller: _ssid,
               autofocus: !_isEdit,

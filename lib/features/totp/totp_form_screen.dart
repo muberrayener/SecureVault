@@ -1,9 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/otpauth_uri.dart';
 import '../../domain/vault_item.dart';
+import '../../ui/qr_scan_screen.dart';
 import '../vault/vault_controller.dart';
-import 'qr_scan_screen.dart';
 
 /// TOTP hesabı ekleme ve düzenleme (FR-11, FR-12, FR-14).
 class TotpFormScreen extends ConsumerStatefulWidget {
@@ -47,7 +48,14 @@ class _TotpFormScreenState extends ConsumerState<TotpFormScreen> {
 
   Future<void> _scan() async {
     final scanned = await Navigator.of(context).push<TotpContent>(
-      MaterialPageRoute(builder: (_) => const QrScanScreen()),
+      MaterialPageRoute(
+        builder: (_) => const QrScanScreen<TotpContent>(
+          title: 'TOTP QR kodunu tara',
+          hint: 'Hizmetin iki adımlı doğrulama ekranındaki QR kodu '
+              'çerçeveye getirin.',
+          parse: parseOtpAuthUri,
+        ),
+      ),
     );
     if (scanned == null) return;
     setState(() {

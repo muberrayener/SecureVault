@@ -1,13 +1,9 @@
 import '../domain/vault_item.dart';
+import 'qr_content_exception.dart';
 
 /// `otpauth://` URI'si okunamadığında veya desteklenmediğinde fırlatılır.
-class OtpAuthException implements Exception {
-  const OtpAuthException(this.message);
-
-  final String message;
-
-  @override
-  String toString() => message;
+class OtpAuthException extends QrContentException {
+  const OtpAuthException(super.message);
 }
 
 /// QR koddaki `otpauth://totp/...` URI'sini TotpContent'e çevirir (FR-11).

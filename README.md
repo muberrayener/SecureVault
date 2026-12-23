@@ -67,10 +67,10 @@ lib/
     unlock/              Kilit ekranı
     home/                Ana ekran ve sekmeler
     passwords/           Parola listesi, ayrıntı, form, parola üretici
-    totp/                TOTP listesi, form, QR tarayıcı
+    totp/                TOTP listesi, form
     wifi/                Wi-Fi listesi, ayrıntı ve QR kodu, form
     settings/            Ayarlar, Master Password değiştirme
-  ui/                    Ortak arayüz parçaları
+  ui/                    Ortak arayüz parçaları, QR tarayıcı
 test/                    Birim ve widget testleri
 android/                 Android projesi
 ios/                     iOS projesi

@@ -15,6 +15,7 @@ Her karar ayrı bir dosyadır. Bir karar değişirse eski dosya silinmez; durumu
 | [0007](0007-kurtarma-yok.md) | Master Password unutulursa kurtarma olmayacak | Kabul edildi |
 | [0008](0008-biyometri-keystore.md) | Biyometri, Kasa Anahtarını Keystore korumalı depoda tutacak | Kabul edildi |
 | [0009](0009-ios-destegi.md) | Uygulama iOS'ta da çalışacak | Kabul edildi |
+| [0010](0010-otomatik-doldurma-kapsam-disi.md) | Otomatik doldurma ilk sürümde yapılmayacak | Kabul edildi |
 
 ## Şablon
 
