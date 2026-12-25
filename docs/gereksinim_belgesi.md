@@ -1,7 +1,7 @@
 # SecureVault – Yazılım Gereksinimleri Belirtimi (SRS)
 
-**Belge Sürümü:** 1.1  
-**Tarih:** 21 Aralık 2026  
+**Belge Sürümü:** 1.2  
+**Tarih:** 25 Aralık 2026  
 **Proje Adı:** SecureVault – Password Manager & Authenticator  
 **Belge Türü:** Software Requirements Specification (SRS)
 
@@ -272,13 +272,27 @@ Yalnızca `backups/{uid}` belgesi (bkz. 5.2).
 2. Kayıt şifrelenip saklanır.
 3. Kod ve kalan süre gösterilir.
 
-## UC-04: Bulut Yedekleme
+## UC-04: Wi-Fi Kaydı Ekleme
+
+1. Kullanıcı Wi-Fi sekmesinde "+" düğmesine dokunur.
+2. Ağ adını (SSID), parolayı ve güvenlik türünü elle girer ya da "QR kodundan doldur"a dokunup telefonun Wi-Fi paylaşım QR kodunu tarar.
+3. QR kod tarandıysa ağ adı, parola ve güvenlik türü otomatik doldurulur. Kurumsal (EAP) ağların QR kodu reddedilir.
+4. Kayıt şifrelenip saklanır ve listede görünür.
+
+## UC-05: Wi-Fi Ağını Paylaşma
+
+1. Kullanıcı Wi-Fi sekmesinde bir kayda dokunur; parola varsayılan olarak gizli gösterilir.
+2. "Bağlantı QR kodunu göster"e dokunur.
+3. Başka bir cihaz bu QR kodu kamerasıyla tarar ve parolayı yazmadan ağa bağlanır.
+4. İsterse parolayı listedeki kopyalama düğmesiyle panoya kopyalar; pano 30 saniye sonra temizlenir.
+
+## UC-06: Bulut Yedekleme
 
 1. Kullanıcı Ayarlar'da hesabına giriş yapar.
 2. "Yedekle"ye dokunur.
 3. Şifreli kasa Firestore'a yüklenir ve yedek tarihi güncellenir.
 
-## UC-05: Yeni Telefona Geri Yükleme
+## UC-07: Yeni Telefona Geri Yükleme
 
 1. Kullanıcı yeni telefonda uygulamayı açar ve "Yedekten geri yükle"yi seçer.
 2. Hesabına giriş yapar.
@@ -337,3 +351,4 @@ Yeni bir gereksinim ortaya çıktığında etkisi ve önceliği değerlendirilir
 |---|---|---|
 | 1.0 | 21.12.2026 | İlk sürüm |
 | 1.1 | 23.12.2026 | Wi-Fi QR koddan içe aktarma (FR-26) eklendi; otomatik doldurma ve Wi-Fi ayarlarından parola okuma kapsam dışı olarak yazıldı |
+| 1.2 | 25.12.2026 | Wi-Fi kullanım senaryoları (UC-04, UC-05) eklendi; sonraki senaryolar UC-06 ve UC-07 olarak yeniden numaralandı. FR-23'e yeni cihazda kurulum ekranından geri yükleme notu eklendi |
